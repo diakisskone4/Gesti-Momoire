@@ -94,7 +94,7 @@ export default function SupervisionPage({ scope }: { scope: 'supervised' | 'jury
                 ? 'Consultez les mémoires dont vous êtes membre du jury et validez-les pour la soutenance.'
                 : 'Les étudiants vous rattachent à leur mémoire lors de sa création. Relisez, commentez et validez.'}</p>
             </div>
-            <button className="btn hide-mobile" onClick={load}>↻ Actualiser</button>
+            <button className="btn hide-mobile" onClick={load}>Actualiser</button>
           </div>
 
           <div className="stats">
@@ -147,10 +147,10 @@ export default function SupervisionPage({ scope }: { scope: 'supervised' | 'jury
                     </div>
                   )}
                   <div className="meta">
-                    <span>🎓 {LEVEL_LABELS[p.level]}</span>
-                    {p.university && <span>🏛 {p.university}</span>}
-                    <span>📄 {p.chapters.filter(c => c.parent === null).length} chapitre(s)</span>
-                    {p.submitted_at && p.status === 'REVIEW' && <span>📨 soumis le {formatDate(p.submitted_at)}</span>}
+                    <span>{LEVEL_LABELS[p.level]}</span>
+                    {p.university && <span>{p.university}</span>}
+                    <span>{p.chapters.filter(c => c.parent === null).length} chapitre(s)</span>
+                    {p.submitted_at && p.status === 'REVIEW' && <span>soumis le {formatDate(p.submitted_at)}</span>}
                   </div>
                   {p.review_comment && <div className="note"><strong>Dernier retour :</strong> {p.review_comment}</div>}
                   <div className="actions">
@@ -226,7 +226,7 @@ function ReviewDrawer({ project: p, onClose, onDecided }: {
               {p.co_supervisor_detail && <span>Co-encadreur : {p.co_supervisor_detail.full_name}</span>}
             </div>
           </div>
-          <button className="btn" onClick={onClose} aria-label="Fermer">✕</button>
+          <button className="btn" onClick={onClose} >Fermer</button>
         </div>
 
         {p.theme && <p className="theme"><strong>Thème :</strong> {p.theme}</p>}
@@ -265,8 +265,8 @@ function ReviewDrawer({ project: p, onClose, onDecided }: {
                       placeholder="Commentaire pour l'étudiant (obligatoire pour demander des corrections)" />
             {reviewError && <div className="error">{reviewError}</div>}
             <div className="actions">
-              <button className="btn primary" disabled={saving} onClick={() => decide('approve')}>✓ Valider le mémoire</button>
-              <button className="btn warn" disabled={saving} onClick={() => decide('request_changes')}>↺ Demander des corrections</button>
+              <button className="btn primary" disabled={saving} onClick={() => decide('approve')}>Valider le mémoire</button>
+              <button className="btn warn" disabled={saving} onClick={() => decide('request_changes')}>Demander des corrections</button>
             </div>
           </div>
         ) : (

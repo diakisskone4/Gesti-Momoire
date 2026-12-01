@@ -49,10 +49,10 @@ export default function SharedPage() {
                 <span className="eyebrow">Mémoire partagé · lecture seule</span>
                 <h2>{data.title}</h2>
                 <div className="meta" style={{ marginTop: 8 }}>
-                  <span>✍️ {data.author}</span>
-                  <span>🎓 {data.level}</span>
-                  {data.university && <span>🏛 {data.university}</span>}
-                  {data.academic_year && <span>📅 {data.academic_year}</span>}
+                  <span>{data.author}</span>
+                  <span>{data.level}</span>
+                  {data.university && <span>{data.university}</span>}
+                  {data.academic_year && <span>{data.academic_year}</span>}
                   <span>{data.status_label}</span>
                 </div>
               </div>

@@ -103,7 +103,7 @@ export default function ProjectCreatePage() {
     <Layout>
       <div className="scope-create">
         <div className="head">
-          <Link className="back-link" to="/projects">← Mes mémoires</Link>
+          <Link className="back-link" to="/projects">Mes mémoires</Link>
           <span className="eyebrow">NOUVEAU PROJET</span>
           <h2>Créer votre mémoire</h2>
           <p>Renseignez les informations essentielles. Vous pourrez les modifier plus tard.</p>
@@ -183,7 +183,6 @@ export default function ProjectCreatePage() {
 
           <section className="form-section">
             <div className="section-title">
-              <div className="section-number">✦</div>
               <div>
                 <h3>Modèle de mémoire (facultatif)</h3>
                 <p>Un modèle ajoute un plan commenté et une page de garde aux normes, incluse dans vos exports.</p>
@@ -197,7 +196,7 @@ export default function ProjectCreatePage() {
                 </select>
               </label>
             ) : (
-              <p className="hint">Vous n'avez pas encore de modèle. <Link to="/modeles">Découvrir les modèles →</Link></p>
+              <p className="hint">Vous n'avez pas encore de modèle. <Link to="/modeles">Découvrir les modèles</Link></p>
             )}
           </section>
 
@@ -252,7 +251,7 @@ export default function ProjectCreatePage() {
           <div className="actions">
             <Link to="/projects" className="cancel">Annuler</Link>
             <button type="submit" className="primary" disabled={loading}>
-              {loading ? 'Création en cours...' : 'Créer le mémoire →'}
+              {loading ? 'Création en cours...' : 'Créer le mémoire'}
             </button>
           </div>
         </form>

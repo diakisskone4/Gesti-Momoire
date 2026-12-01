@@ -32,7 +32,7 @@ export default function CoverModal({ project, onClose, onEditSettings }: {
 
   if (!hasTemplate) {
     return (
-      <Modal title="📄 Page de garde" onClose={onClose} footer={<>
+      <Modal title="Page de garde" onClose={onClose} footer={<>
         <button className="btn-secondary" onClick={onClose}>Fermer</button>
         <Link className="btn-primary" to="/modeles" style={{ textDecoration: 'none' }}>Voir les modèles</Link>
       </>}>
@@ -45,16 +45,16 @@ export default function CoverModal({ project, onClose, onEditSettings }: {
   }
 
   return (
-    <Modal title={`📄 Page de garde — ${project.template_detail!.name}`} wide onClose={onClose} footer={<>
-      <button className="btn-secondary" onClick={onEditSettings}>⚙ Modifier les informations</button>
+    <Modal title={`Page de garde — ${project.template_detail!.name}`} wide onClose={onClose} footer={<>
+      <button className="btn-secondary" onClick={onEditSettings}>Modifier les informations</button>
       <button className="btn-secondary" onClick={onClose}>Fermer</button>
-      <button className="btn-primary" onClick={print} disabled={!html}>🖨 Imprimer</button>
+      <button className="btn-primary" onClick={print} disabled={!html}>Imprimer</button>
     </>}>
       <p className="muted small" style={{ marginTop: 0 }}>
         Remplie avec le titre, l'université, la faculté, l'encadrement et le jury du mémoire. Elle est ajoutée
         automatiquement en première page de vos exports Word, PDF et HTML.
       </p>
-      {error ? <div className="alert error">⚠ {error}</div> : (
+      {error ? <div className="alert error">{error}</div> : (
         <div style={{ maxWidth: 520, margin: '0 auto', boxShadow: '0 6px 24px rgba(0,0,0,.15)' }}>
           <CoverFrame html={html} title="Page de garde du mémoire" />
         </div>

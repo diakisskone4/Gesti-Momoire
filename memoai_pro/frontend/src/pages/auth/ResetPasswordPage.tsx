@@ -45,7 +45,7 @@ export default function ResetPasswordPage() {
 
       {done ? (
         <>
-          <div className="success" role="status"><span>✅ {done}</span></div>
+          <div className="success" role="status"><span>{done}</span></div>
           <p className="hint">Par sécurité, vous avez été déconnecté de tous vos appareils.</p>
           <Link className="primary" to={loginPath(role)} style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
             Se connecter
@@ -54,7 +54,7 @@ export default function ResetPasswordPage() {
       ) : linkBroken ? (
         <>
           <div className="error" role="alert"><span>Ce lien est incomplet. Ouvrez le lien reçu par email ou faites une nouvelle demande.</span></div>
-          <Link className="back-link" to={forgotPath(role)}>Faire une nouvelle demande →</Link>
+          <Link className="back-link" to={forgotPath(role)}>Faire une nouvelle demande</Link>
         </>
       ) : (
         <form onSubmit={submit} noValidate>
@@ -73,7 +73,7 @@ export default function ResetPasswordPage() {
           {error && (
             <div className="error" role="alert">
               <span>{error}{' '}
-                {error.includes('expiré') && <Link to={forgotPath(role)}>Nouvelle demande →</Link>}
+                {error.includes('expiré') && <Link to={forgotPath(role)}>Nouvelle demande</Link>}
               </span>
             </div>
           )}
@@ -85,7 +85,7 @@ export default function ResetPasswordPage() {
         </form>
       )}
 
-      {!done && <Link className="back-link" to={loginPath(role)}>← Retour à la connexion</Link>}
+      {!done && <Link className="back-link" to={loginPath(role)}>Retour à la connexion</Link>}
     </AuthShell>
   );
 }

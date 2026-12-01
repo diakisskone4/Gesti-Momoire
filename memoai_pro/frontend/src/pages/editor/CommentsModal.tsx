@@ -54,7 +54,7 @@ export default function CommentsModal({ project, chapters, onClose }: { project:
   const resolvedCount = comments?.filter(c => c.resolved).length ?? 0;
 
   return (
-    <Modal title="💬 Commentaires" wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
+    <Modal title="Commentaires" wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
       <form className="modal-section" onSubmit={submit}>
         <label className="form-field">Nouveau commentaire
           <textarea rows={3} value={content} onChange={e => setContent(e.target.value)} required
@@ -70,7 +70,7 @@ export default function CommentsModal({ project, chapters, onClose }: { project:
         </div>
       </form>
 
-      {error && <div className="alert error">⚠ {error}</div>}
+      {error && <div className="alert error">{error}</div>}
 
       {resolvedCount > 0 && (
         <label className="checkbox">
@@ -97,7 +97,7 @@ export default function CommentsModal({ project, chapters, onClose }: { project:
             <div className="item-actions">
               <button className="btn-icon" title={c.resolved ? 'Rouvrir' : 'Marquer comme résolu'}
                       aria-label={c.resolved ? 'Rouvrir' : 'Marquer comme résolu'} onClick={() => toggleResolved(c)}>
-                {c.resolved ? '↺' : '✓'}
+                {c.resolved ? 'Rouvrir' : 'Résoudre'}
               </button>
             </div>
           </div>

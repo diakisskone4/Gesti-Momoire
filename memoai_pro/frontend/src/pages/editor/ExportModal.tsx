@@ -8,9 +8,9 @@ import { downloadBlob } from '../../lib/format';
 import type { Project } from '../../lib/models';
 
 const FORMATS = [
-  { key: 'docx', icon: '📝', name: 'Word (DOCX)', desc: 'Format éditable' },
-  { key: 'pdf', icon: '📄', name: 'PDF', desc: 'Format universel' },
-  { key: 'html', icon: '🌐', name: 'HTML', desc: 'Pour le web' },
+  { key: 'docx', name: 'Word (DOCX)', desc: 'Format éditable' },
+  { key: 'pdf', name: 'PDF', desc: 'Format universel' },
+  { key: 'html', name: 'HTML', desc: 'Pour le web' },
 ];
 
 function filenameFrom(res: Response, fallback: string): string {
@@ -60,12 +60,12 @@ export default function ExportModal({ project, onClose }: { project: Project; on
   };
 
   return (
-    <Modal title="📄 Exporter le mémoire" onClose={onClose} footer={<>
+    <Modal title="Exporter le mémoire" onClose={onClose} footer={<>
       <button className="btn-secondary" onClick={onClose}>Annuler</button>
       {needsPayment
-        ? <button className="btn-primary" onClick={pay} disabled={loading}>💳 Débloquer l'export (29,99 €)</button>
+        ? <button className="btn-primary" onClick={pay} disabled={loading}>Débloquer l'export (29,99 €)</button>
         : <button className="btn-primary" onClick={exportNow} disabled={loading || (!includeChapters && !includeBibliography)}>
-            {loading ? 'Export en cours…' : '📥 Exporter'}
+            {loading ? 'Export en cours…' : 'Exporter'}
           </button>}
     </>}>
       <p className="muted" style={{ marginTop: 0 }}>Choisissez le format d'export :</p>
@@ -73,7 +73,6 @@ export default function ExportModal({ project, onClose }: { project: Project; on
         {FORMATS.map(f => (
           <button type="button" key={f.key} role="radio" aria-checked={format === f.key}
                   className={`format-option${format === f.key ? ' selected' : ''}`} onClick={() => setFormat(f.key)}>
-            <span aria-hidden="true">{f.icon}</span>
             <strong>{f.name}</strong>
             <small>{f.desc}</small>
           </button>
@@ -86,7 +85,7 @@ export default function ExportModal({ project, onClose }: { project: Project; on
         <input type="checkbox" checked={includeBibliography} onChange={e => setIncludeBibliography(e.target.checked)} /> Inclure la bibliographie
       </label>
       {needsPayment && <div className="alert info">L'export final de ce mémoire est payant. La rédaction reste gratuite.</div>}
-      {error && <div className="alert error">⚠ {error}</div>}
+      {error && <div className="alert error">{error}</div>}
     </Modal>
   );
 }

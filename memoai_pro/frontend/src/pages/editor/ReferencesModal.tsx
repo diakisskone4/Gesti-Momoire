@@ -82,19 +82,19 @@ export default function ReferencesModal({ projectId, onClose }: { projectId: num
   });
 
   return (
-    <Modal title="📚 Bibliographie" wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
+    <Modal title="Bibliographie" wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
       <div className="modal-section">
         <h4>Importer par DOI</h4>
         <div className="modal-row">
           <input className="input" value={doi} onChange={e => setDoi(e.target.value)} placeholder="Ex. 10.1038/nature12373"
                  aria-label="DOI" onKeyDown={e => e.key === 'Enter' && doi.trim() && importDoi()} />
           <button className="btn-primary" style={{ flex: 'none' }} onClick={importDoi} disabled={!doi.trim() || importing}>
-            {importing ? 'Import…' : '📥 Importer'}
+            {importing ? 'Import…' : 'Importer'}
           </button>
         </div>
       </div>
 
-      {error && <div className="alert error">⚠ {error}</div>}
+      {error && <div className="alert error">{error}</div>}
 
       {editing ? (
         <div className="modal-section">
@@ -109,18 +109,18 @@ export default function ReferencesModal({ projectId, onClose }: { projectId: num
           <div className="modal-row" style={{ justifyContent: 'flex-end' }}>
             <button className="btn-secondary" style={{ flex: 'none' }} onClick={() => setEditing(null)}>Annuler</button>
             <button className="btn-primary" style={{ flex: 'none' }} onClick={save}
-                    disabled={!editing.title.trim() || !editing.authors.trim() || editing.year === ''}>💾 Enregistrer</button>
+                    disabled={!editing.title.trim() || !editing.authors.trim() || editing.year === ''}>Enregistrer</button>
           </div>
         </div>
       ) : (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '4px 0 12px' }}>
           <strong>Références ({refs?.length ?? 0})</strong>
-          <button className="btn-secondary" onClick={() => setEditing({ ...EMPTY })}>➕ Ajouter manuellement</button>
+          <button className="btn-secondary" onClick={() => setEditing({ ...EMPTY })}>Ajouter manuellement</button>
         </div>
       )}
 
       {refs === null && !error && <div className="empty-box">Chargement…</div>}
-      {refs?.length === 0 && <div className="empty-box">📭 Aucune référence bibliographique</div>}
+      {refs?.length === 0 && <div className="empty-box">Aucune référence bibliographique</div>}
       <div className="item-list">
         {refs?.map(ref => (
           <div className="item" key={ref.id}>
@@ -131,9 +131,9 @@ export default function ReferencesModal({ projectId, onClose }: { projectId: num
             </div>
             <div className="item-actions">
               <button className="btn-icon" title="Modifier" aria-label="Modifier"
-                      onClick={() => setEditing({ id: ref.id, title: ref.title, authors: ref.authors, year: ref.year, journal: ref.journal ?? '', doi: ref.doi ?? '' })}>✏️</button>
-              <button className="btn-icon" title="BibTeX" aria-label="Afficher le BibTeX" onClick={() => toggleBibtex(ref)}>📄</button>
-              <button className="btn-icon" title="Supprimer" aria-label="Supprimer" onClick={() => remove(ref)}>🗑️</button>
+                      onClick={() => setEditing({ id: ref.id, title: ref.title, authors: ref.authors, year: ref.year, journal: ref.journal ?? '', doi: ref.doi ?? '' })}>Modifier</button>
+              <button className="btn-icon" title="BibTeX" aria-label="Afficher le BibTeX" onClick={() => toggleBibtex(ref)}>BibTeX</button>
+              <button className="btn-icon" title="Supprimer" aria-label="Supprimer" onClick={() => remove(ref)}>Supprimer</button>
             </div>
           </div>
         ))}

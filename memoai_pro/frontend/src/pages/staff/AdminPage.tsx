@@ -92,7 +92,7 @@ export default function AdminPage() {
               <h2>Tableau de bord de la plateforme</h2>
               <p>Utilisateurs, mémoires, paiements et usage de l'IA.</p>
             </div>
-            <button className="btn hide-mobile" onClick={() => { loadStats(); loadUsers(); }}>↻ Actualiser</button>
+            <button className="btn hide-mobile" onClick={() => { loadStats(); loadUsers(); }}>Actualiser</button>
           </div>
 
           {stats && (
@@ -111,7 +111,7 @@ export default function AdminPage() {
                   <div className="bars">
                     {ROLES.map(r => (
                       <div className="bar-row" key={r.code}>
-                        <span>{r.icon} {r.label}</span>
+                        <span>{r.label}</span>
                         <span className="bar"><i style={{ width: `${pct(stats.users_by_role[r.code], stats.users_total)}%` }} /></span>
                         <span className="num">{stats.users_by_role[r.code] ?? 0}</span>
                       </div>
@@ -178,7 +178,7 @@ export default function AdminPage() {
                           <button className={`btn${u.is_active ? ' warn' : ''}`} onClick={() => toggleActive(u)}>
                             {u.is_active ? 'Suspendre' : 'Réactiver'}
                           </button>{' '}
-                          <button className="btn danger" onClick={() => remove(u)} aria-label={`Supprimer ${u.full_name}`}>🗑</button>
+                          <button className="btn danger" onClick={() => remove(u)} aria-label={`Supprimer ${u.full_name}`}>Supprimer</button>
                         </>
                       )}
                     </td>

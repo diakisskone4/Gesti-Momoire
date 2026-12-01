@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, Info, Sparkles } from 'lucide-react';
 
 import { describeError } from '../../api/client';
 import { aiApi, projectsApi } from '../../api/services';
@@ -116,7 +115,7 @@ export default function AssistantPage() {
                 </select>
               )}
               <button className="btn primary" disabled={loading || !input.trim()} onClick={run}>
-                {loading ? 'Génération…' : <><Sparkles size={15} /> Lancer</>}
+                {loading ? 'Génération…' : 'Lancer'}
               </button>
               <span className="muted hide-mobile" style={{ fontSize: 12 }}>Ctrl+Entrée</span>
             </div>
@@ -129,12 +128,11 @@ export default function AssistantPage() {
               <div className="ai-result-head">
                 <h3>Réponse de l'assistant</h3>
                 <button className="btn" onClick={copy}>
-                  {copied ? <><Check size={15} /> Copié</> : <><Copy size={15} /> Copier</>}
+                  {copied ? 'Copié' : 'Copier'}
                 </button>
               </div>
               <AiText text={result} />
               <p className="ai-disclaimer">
-                <Info size={14} aria-hidden="true" />
                 Contenu généré par l'IA : vérifiez les faits et les références avant de les intégrer à votre mémoire.
               </p>
             </section>

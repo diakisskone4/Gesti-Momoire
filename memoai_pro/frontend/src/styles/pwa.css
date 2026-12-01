@@ -92,3 +92,6 @@
 
 /* Une fenêtre ouverte (paiement...) ne doit jamais être couverte par le bandeau d'installation. */
 body:has(.modal-overlay) .pwa-banner { display: none; }
+
+/* Boutons texte (« Fermer », « Plus tard ») à la place des icônes. */
+.pwa-icon-btn { width: auto; min-width: 0; padding: 0 10px; white-space: nowrap; font: inherit; font-size: 13px; font-weight: 600; }

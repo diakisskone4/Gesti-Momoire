@@ -7,7 +7,6 @@ export interface RoleDef {
   /** Segment d'URL de l'espace : /encadreur/login, /jury/register... */
   slug: string;
   label: string;
-  icon: string;
   description: string;
   /** Page d'accueil après connexion. */
   home: string;
@@ -15,23 +14,23 @@ export interface RoleDef {
 
 export const ROLES: RoleDef[] = [
   {
-    code: 'STUDENT', slug: 'etudiant', label: 'Étudiant', icon: '🎓', home: '/dashboard',
+    code: 'STUDENT', slug: 'etudiant', label: 'Étudiant', home: '/dashboard',
     description: "Rédigez votre mémoire avec l'IA, gérez votre bibliographie et exportez le document final.",
   },
   {
-    code: 'SUPERVISOR', slug: 'encadreur', label: 'Encadreur', icon: '🧑‍🏫', home: '/supervision',
+    code: 'SUPERVISOR', slug: 'encadreur', label: 'Encadreur', home: '/supervision',
     description: "Suivez l'avancement de vos étudiants, commentez et validez leurs mémoires.",
   },
   {
-    code: 'CO_SUPERVISOR', slug: 'co-encadreur', label: 'Co-encadreur', icon: '🤝', home: '/supervision',
+    code: 'CO_SUPERVISOR', slug: 'co-encadreur', label: 'Co-encadreur', home: '/supervision',
     description: "Co-supervisez un mémoire avec les mêmes droits que l'encadreur.",
   },
   {
-    code: 'JURY', slug: 'jury', label: 'Jury', icon: '⚖️', home: '/jury',
+    code: 'JURY', slug: 'jury', label: 'Jury', home: '/jury',
     description: 'Consultez les mémoires finalisés, commentez et validez en phase de soutenance.',
   },
   {
-    code: 'ADMIN', slug: 'admin', label: 'Administrateur', icon: '🛡️', home: '/admin',
+    code: 'ADMIN', slug: 'admin', label: 'Administrateur', home: '/admin',
     description: "Gérez les utilisateurs, les rôles et supervisez l'activité de la plateforme.",
   },
 ];

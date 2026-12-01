@@ -92,16 +92,16 @@ export default function ProfilePage() {
               <p className="subtitle">Gérez vos informations personnelles</p>
             </div>
             <div className="header-actions">
-              {!editMode && <button className="btn-secondary hide-mobile" onClick={load}>🔄 Rafraîchir</button>}
-              {!editMode && user && <button className="btn-secondary" onClick={() => setEditMode(true)}>✏️ Modifier</button>}
+              {!editMode && <button className="btn-secondary hide-mobile" onClick={load}>Rafraîchir</button>}
+              {!editMode && user && <button className="btn-secondary" onClick={() => setEditMode(true)}>Modifier</button>}
               <button className="btn-danger" onClick={() => window.confirm('Êtes-vous sûr de vouloir vous déconnecter ?') && auth.logout()}>
-                🚪 Déconnexion
+                Déconnexion
               </button>
             </div>
           </div>
 
           {loading && !user && <div className="loading-state"><div className="spinner" /><p>Chargement de votre profil...</p></div>}
-          {error && <div className="error-message">⚠ {error}</div>}
+          {error && <div className="error-message">{error}</div>}
 
           {user && form && (
             <div className="profile-card">
@@ -173,7 +173,7 @@ export default function ProfilePage() {
                   <div className="form-actions">
                     <button type="button" className="btn-secondary" onClick={cancel}>Annuler</button>
                     <button type="submit" className="btn-primary" disabled={saving}>
-                      {saving ? 'Sauvegarde...' : '💾 Sauvegarder les modifications'}
+                      {saving ? 'Sauvegarde...' : 'Sauvegarder les modifications'}
                     </button>
                   </div>
                 )}
@@ -182,7 +182,7 @@ export default function ProfilePage() {
               <div className="security-section">
                 <h3>Sécurité</h3>
                 <div className="security-actions">
-                  <button className="btn-secondary" onClick={() => setShowPassword(true)}>🔒 Changer le mot de passe</button>
+                  <button className="btn-secondary" onClick={() => setShowPassword(true)}>Changer le mot de passe</button>
                 </div>
               </div>
             </div>
@@ -223,7 +223,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="🔒 Changer le mot de passe" onClose={onClose}>
+    <Modal title="Changer le mot de passe" onClose={onClose}>
       <form onSubmit={submit}>
         <label className="form-field">Mot de passe actuel
           <input type="password" autoComplete="current-password" required value={oldPassword} onChange={e => setOldPassword(e.target.value)} />
@@ -235,7 +235,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
           <input type="password" autoComplete="new-password" required value={confirm} onChange={e => setConfirm(e.target.value)} />
         </label>
         <p className="muted small">8 caractères minimum, pas uniquement des chiffres, différent de votre nom ou email.</p>
-        {error && <div className="alert error">⚠ {error}</div>}
+        {error && <div className="alert error">{error}</div>}
         <div className="modal-footer">
           <button type="button" className="btn-secondary" onClick={onClose}>Annuler</button>
           <button className="btn-primary" disabled={saving || !oldPassword || !newPassword}>{saving ? 'Enregistrement…' : 'Changer'}</button>

@@ -1,6 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { BookMarked, Download, FileText, MessageSquare, Settings, Users } from 'lucide-react';
 
 import { ApiError, describeError } from '../../api/client';
 import { chaptersApi, projectsApi } from '../../api/services';
@@ -350,7 +349,7 @@ export default function EditorPage() {
     <Layout>
       <div className="scope-editor">
         <div className="editor-page">
-          <Link className="back-link" to="/projects">← Mes mémoires</Link>
+          <Link className="back-link" to="/projects">Mes mémoires</Link>
           <span className="eyebrow">ÉDITEUR DE MÉMOIRE</span>
 
           {project && (
@@ -365,21 +364,21 @@ export default function EditorPage() {
                 </p>
               </div>
               <div className="actions editor-tools">
-                <button type="button" className="secondary" onClick={() => setModal('cover')}><FileText size={17} /><span>Page de garde</span></button>
-                <button type="button" className="secondary" onClick={() => setModal('settings')}><Settings size={17} /><span>Paramètres</span></button>
-                <button type="button" className="secondary" onClick={() => setModal('comments')}><MessageSquare size={17} /><span>Commentaires</span></button>
-                <button type="button" className="secondary" onClick={() => setModal('collaboration')}><Users size={17} /><span>Collaborer</span></button>
-                <button type="button" className="secondary" onClick={() => setModal('references')}><BookMarked size={17} /><span>Bibliographie</span></button>
-                <button type="button" className="secondary" onClick={() => setModal('export')}><Download size={17} /><span>Exporter</span></button>
+                <button type="button" className="secondary" onClick={() => setModal('cover')}><span>Page de garde</span></button>
+                <button type="button" className="secondary" onClick={() => setModal('settings')}><span>Paramètres</span></button>
+                <button type="button" className="secondary" onClick={() => setModal('comments')}><span>Commentaires</span></button>
+                <button type="button" className="secondary" onClick={() => setModal('collaboration')}><span>Collaborer</span></button>
+                <button type="button" className="secondary" onClick={() => setModal('references')}><span>Bibliographie</span></button>
+                <button type="button" className="secondary" onClick={() => setModal('export')}><span>Exporter</span></button>
                 {canGeneratePlan && (
                   <button type="button" className="primary" disabled={generating || !!aiRun} onClick={generatePlan}>
-                    {generating ? 'Génération…' : '✦ Générer le plan avec IA'}
+                    {generating ? 'Génération…' : 'Générer le plan avec IA'}
                   </button>
                 )}
                 {canWriteWithAi && (
                   <button type="button" className="primary" disabled={!!aiRun || generating} onClick={writeWithAi}
                           title="Rédige le contenu de tout le plan, sauf la dédicace et les remerciements">
-                    {aiRun ? 'Rédaction en cours…' : "✦ Rédiger le mémoire avec l'IA"}
+                    {aiRun ? 'Rédaction en cours…' : "Rédiger le mémoire avec l'IA"}
                   </button>
                 )}
               </div>
@@ -403,7 +402,7 @@ export default function EditorPage() {
           )}
 
           {project?.review_comment && project.status === 'IN_PROGRESS' && (
-            <div className="message error">↺ Corrections demandées par l'encadrement : {project.review_comment}</div>
+            <div className="message error">Corrections demandées par l'encadrement : {project.review_comment}</div>
           )}
 
           {loading && (
@@ -412,7 +411,7 @@ export default function EditorPage() {
 
           {!loading && loadError && (
             <div className="error-container">
-              <p>❌ {loadError}</p>
+              <p>{loadError}</p>
               <button className="primary" onClick={load}>Réessayer</button>
               <button className="secondary" onClick={() => navigate('/projects')} style={{ marginLeft: 10 }}>Retour aux mémoires</button>
             </div>
@@ -426,7 +425,7 @@ export default function EditorPage() {
                   <button type="button" className="add-button" title="Ajouter un chapitre" aria-label="Ajouter un chapitre"
                           onClick={() => addChapter()}>+</button>
                 </div>
-                <div className="chapter-summary">📚 {topLevelCount} chapitre(s) · {chapters.length - topLevelCount} section(s)</div>
+                <div className="chapter-summary">{topLevelCount} chapitre(s) · {chapters.length - topLevelCount} section(s)</div>
 
                 {tree.length > 0 ? (
                   <div className="chapter-list">
@@ -500,7 +499,7 @@ export default function EditorPage() {
                     <p>Créez un chapitre ou générez automatiquement un plan avec l'intelligence artificielle.</p>
                     {canGeneratePlan && (
                       <button type="button" className="primary" disabled={generating} onClick={generatePlan}>
-                        {generating ? 'Génération…' : '✦ Générer le plan'}
+                        {generating ? 'Génération…' : 'Générer le plan'}
                       </button>
                     )}
                   </div>
@@ -542,11 +541,11 @@ export default function EditorPage() {
                         <button type="button" className="secondary" onClick={() => addChapter(selected)}>+ Section</button>
                       )}
                       <button type="button" className="secondary" disabled={!draft.content.trim()} onClick={() => setModal('verify')}>
-                        ✦ Vérifier avec l'IA
+                        Vérifier avec l'IA
                       </button>
-                      <button type="button" className="secondary" onClick={removeChapter}>🗑 Supprimer</button>
+                      <button type="button" className="secondary" onClick={removeChapter}>Supprimer</button>
                       <button type="button" className="primary" disabled={saving || !dirty} onClick={save}>
-                        {saving ? 'Sauvegarde…' : '✓ Sauvegarder'}
+                        {saving ? 'Sauvegarde…' : 'Sauvegarder'}
                       </button>
                     </div>
                   </div>

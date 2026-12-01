@@ -78,7 +78,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
   if (purchase?.status === 'PAID') {
     return (
       <Modal title="Paiement confirmé" onClose={onClose} footer={<button className="btn-primary" onClick={onClose}>Continuer</button>}>
-        <div className="alert success">✅ « {name} » est à vous. Cliquez sur « Utiliser ce modèle ».</div>
+        <div className="alert success">« {name} » est à vous. Cliquez sur « Utiliser ce modèle ».</div>
       </Modal>
     );
   }
@@ -100,7 +100,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
       </>}>
         <div className="alert info" role="status">
           {waiting
-            ? <>📱 Une demande de paiement de <strong>{amount}</strong> a été envoyée au <strong>{purchase.payer_phone}</strong>.
+            ? <>Une demande de paiement de <strong>{amount}</strong> a été envoyée au <strong>{purchase.payer_phone}</strong>.
                 Validez-la avec votre code secret. Cette fenêtre se met à jour toute seule.</>
             : <>Paiement pas encore confirmé. S'il a abouti, il apparaîtra dans « Mes achats » d'ici quelques minutes.</>}
         </div>
@@ -136,7 +136,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
             <p className="muted small">{info.hint}</p>
           </>
         )}
-        {error && <div className="alert error">⚠ {error}</div>}
+        {error && <div className="alert error">{error}</div>}
       </form>
     </Modal>
   );

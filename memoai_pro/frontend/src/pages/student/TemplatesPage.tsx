@@ -139,14 +139,14 @@ export default function TemplatesPage() {
                 {templates?.some(t => t.is_free) && ' Un modèle est offert gratuitement.'} Les autres s'achètent une seule fois
                 {paidSample ? ` (${formatPrice(paidSample.price, paidSample.currency)})` : ''} et s'utilisent sur tous vos mémoires.</p>
             </div>
-            <button className="btn hide-mobile" onClick={load}>↻ Actualiser</button>
+            <button className="btn hide-mobile" onClick={load}>Actualiser</button>
           </div>
 
           {returnState && (
             <div className={returnState.status === 'paid' ? 'ok' : returnState.status === 'failed' ? 'error' : 'note'} role="status">
-              {returnState.status === 'checking' && '⏳ Vérification de votre paiement…'}
-              {returnState.status === 'paid' && `✅ Paiement confirmé : « ${returnState.name} » est à vous. Cliquez sur « Utiliser ce modèle ».`}
-              {returnState.status === 'pending' && "⏳ Paiement pas encore confirmé. S'il a abouti sur votre téléphone, il apparaîtra d'ici quelques minutes (voir « Mes achats » ci-dessous)."}
+              {returnState.status === 'checking' && 'Vérification de votre paiement…'}
+              {returnState.status === 'paid' && `Paiement confirmé : « ${returnState.name} » est à vous. Cliquez sur « Utiliser ce modèle ».`}
+              {returnState.status === 'pending' && "Paiement pas encore confirmé. S'il a abouti sur votre téléphone, il apparaîtra d'ici quelques minutes (voir « Mes achats » ci-dessous)."}
               {returnState.status === 'failed' && "Le paiement n'a pas abouti ou la session a expiré. Vous pouvez relancer l'achat."}
             </div>
           )}
@@ -174,7 +174,7 @@ export default function TemplatesPage() {
                 <button type="button" className="tpl-cover" onClick={() => setDetail(t)} aria-label={`Voir le modèle ${t.name}`}>
                   <CoverFrame html={covers[t.slug] ?? null} title={`Page de garde ${t.name}`} />
                   {t.is_free ? <span className="tpl-owned tpl-free">Gratuit</span>
-                    : t.owned && <span className="tpl-owned">✓ Acheté</span>}
+                    : t.owned && <span className="tpl-owned">Acheté</span>}
                 </button>
                 <div className="tpl-body">
                   <div className="meta">
@@ -183,7 +183,7 @@ export default function TemplatesPage() {
                   </div>
                   <h3>{t.name}</h3>
                   <p className="theme">{t.tagline}</p>
-                  <p className="tpl-domain">📚 {t.domain}</p>
+                  <p className="tpl-domain">{t.domain}</p>
                   <div className="tpl-footer">
                     <strong className="tpl-price">{t.is_free ? 'Gratuit' : t.owned ? 'Acheté' : formatPrice(t.price, t.currency)}</strong>
                     <div className="actions" style={{ marginTop: 0 }}>
@@ -201,7 +201,7 @@ export default function TemplatesPage() {
           </div>
 
           <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.6 }}>
-            🔒 Paiement sécurisé par Orange Money, Moov Money ou Wave. Le modèle est débloqué dès la confirmation du paiement.
+            Paiement sécurisé par Orange Money, Moov Money ou Wave. Le modèle est débloqué dès la confirmation du paiement.
           </p>
 
           {purchases.length > 0 && (
@@ -332,8 +332,8 @@ function ApplyModal({ template, onClose, onApplied, onNewProject }: {
           </select>
         </label>
       )}
-      <button type="button" className="btn-secondary" onClick={onNewProject}>＋ Créer un nouveau mémoire avec ce modèle</button>
-      {error && <div className="alert error">⚠ {error}</div>}
+      <button type="button" className="btn-secondary" onClick={onNewProject}>Créer un nouveau mémoire avec ce modèle</button>
+      {error && <div className="alert error">{error}</div>}
     </Modal>
   );
 }

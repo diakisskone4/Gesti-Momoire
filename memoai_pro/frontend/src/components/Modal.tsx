@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
 
 interface Props {
   title: string;
@@ -9,7 +8,7 @@ interface Props {
   wide?: boolean;
 }
 
-/** Fenêtre modale : fermeture par Échap, clic à l'extérieur ou bouton ✕. */
+/** Fenêtre modale : fermeture par Échap, clic à l'extérieur ou bouton « Fermer ». */
 export default function Modal({ title, onClose, children, footer, wide }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -33,7 +32,7 @@ export default function Modal({ title, onClose, children, footer, wide }: Props)
            tabIndex={-1} ref={ref}>
         <div className="modal-header">
           <h3>{title}</h3>
-          <button type="button" className="close-btn" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
+          <button type="button" className="close-btn" onClick={onClose} >Fermer</button>
         </div>
         {children}
         {footer && <div className="modal-footer">{footer}</div>}

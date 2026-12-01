@@ -43,7 +43,7 @@ export default function LoginPage({ roleCode = 'STUDENT' }: { roleCode?: RoleCod
     <AuthShell role={role.code} home={loginPath(role)}>
       <AuthTabs loginUrl={loginPath(role)} registerUrl={registerPath(role)} active="login" />
 
-      {!isStudent && <SpaceBadge icon={role.icon} label={`Espace ${label}`} />}
+      {!isStudent && <SpaceBadge label={`Espace ${label}`} />}
 
       <span className="eyebrow">{isStudent ? 'Bon retour' : `Connexion ${label}`}</span>
       <h2>Connectez-vous</h2>
@@ -73,7 +73,7 @@ export default function LoginPage({ roleCode = 'STUDENT' }: { roleCode?: RoleCod
         {error && (
           <div className="error" role="alert">
             <span>{error}{' '}
-              {otherRole && <Link to={loginPath(otherRole)}>Aller à l'espace {otherRole.label} →</Link>}
+              {otherRole && <Link to={loginPath(otherRole)}>Aller à l'espace {otherRole.label}</Link>}
             </span>
           </div>
         )}

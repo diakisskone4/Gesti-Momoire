@@ -30,7 +30,7 @@ export default function ForgotPasswordPage({ roleCode = 'STUDENT' }: { roleCode?
 
   return (
     <AuthShell role={role.code} home={loginPath(role)}>
-      {role.code !== 'STUDENT' && <SpaceBadge icon={role.icon} label={`Espace ${role.label.toLowerCase()}`} />}
+      {role.code !== 'STUDENT' && <SpaceBadge label={`Espace ${role.label.toLowerCase()}`} />}
 
       <span className="eyebrow">Mot de passe oublié</span>
       <h2>Réinitialisez votre mot de passe</h2>
@@ -41,7 +41,7 @@ export default function ForgotPasswordPage({ roleCode = 'STUDENT' }: { roleCode?
 
       {sent ? (
         <>
-          <div className="success" role="status"><span>✉️ {sent}</span></div>
+          <div className="success" role="status"><span>{sent}</span></div>
           <p className="hint">Le lien est valable 1 heure. Vous n'avez rien reçu ? Vérifiez l'adresse saisie ou refaites une demande.</p>
           <button type="button" className="primary" onClick={() => setSent('')}>Renvoyer un email</button>
         </>
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage({ roleCode = 'STUDENT' }: { roleCode?
         </form>
       )}
 
-      <Link className="back-link" to={loginPath(role)}>← Retour à la connexion</Link>
+      <Link className="back-link" to={loginPath(role)}>Retour à la connexion</Link>
     </AuthShell>
   );
 }

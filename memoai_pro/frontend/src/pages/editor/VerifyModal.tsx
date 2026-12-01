@@ -25,9 +25,9 @@ export default function VerifyModal({ text, title, onClose }: { text: string; ti
   }, [text]);
 
   return (
-    <Modal title={`✦ Relecture IA — ${title}`} wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
+    <Modal title={`Relecture IA — ${title}`} wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
       {!result && !error && <div className="empty-box">L'IA relit votre chapitre… (cela peut prendre une minute)</div>}
-      {error && <div className="alert error">⚠ {error}</div>}
+      {error && <div className="alert error">{error}</div>}
       {result && (
         <>
           <div className="modal-section" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
@@ -43,7 +43,7 @@ export default function VerifyModal({ text, title, onClose }: { text: string; ti
                 <strong>{ISSUE_LABELS[issue.type] ?? issue.type}</strong>
                 <small style={{ fontStyle: 'italic' }}>« {issue.excerpt} »</small>
                 <p style={{ margin: '8px 0 4px', fontSize: 14, color: 'var(--text-secondary)' }}>{issue.explanation}</p>
-                <p style={{ margin: 0, fontSize: 14, color: '#0f766e' }}>→ {issue.suggestion}</p>
+                <p style={{ margin: 0, fontSize: 14, color: '#0f766e' }}>{issue.suggestion}</p>
               </div>
             ))}
           </div>

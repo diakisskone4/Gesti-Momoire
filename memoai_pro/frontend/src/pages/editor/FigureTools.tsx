@@ -139,7 +139,7 @@ export default function FigureTools({ projectId, content, cursor, onChange }: Pr
     <div className="figure-tools">
       <div className="figure-tools-bar">
         <button type="button" className="secondary" onClick={() => input.current?.click()} disabled={uploading}>
-          🖼 Insérer une image
+          Insérer une image
         </button>
         <span className="figure-hint">
           La figure est placée à la position du curseur et numérotée automatiquement (Figure I.1, I.2…) à l'export.
@@ -176,7 +176,7 @@ export default function FigureTools({ projectId, content, cursor, onChange }: Pr
                 <strong>Figure {index + 1}</strong>{figure.caption ? ` : ${figure.caption}` : ''}
               </figcaption>
               <button type="button" className="figure-remove" title="Retirer la figure du texte"
-                      onClick={() => onChange(removeFigure(content, figure.id))}>✕</button>
+                      onClick={() => onChange(removeFigure(content, figure.id))}>Retirer</button>
             </figure>
           ))}
         </div>

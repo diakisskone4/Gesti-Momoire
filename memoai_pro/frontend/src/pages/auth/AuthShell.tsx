@@ -107,12 +107,12 @@ export default function AuthShell({ role, home, wide, title, highlight, quote, c
               <span className="brand-name">MemoAI <b>Pro</b></span>
             </Link>
             <div className="visual-body">
-              <span className="pill">✦ {copy.pill}</span>
+              <span className="pill">{copy.pill}</span>
               <h1>{title ?? copy.title}<br /><em>{highlight ?? copy.highlight}</em></h1>
               <p className="lead">{copy.text}</p>
               <ul className="features">
                 {copy.features.map(f => (
-                  <li key={f}><span className="check" aria-hidden="true">✓</span><span>{f}</span></li>
+                  <li key={f}><span>{f}</span></li>
                 ))}
               </ul>
             </div>
@@ -142,10 +142,9 @@ export function AuthTabs({ loginUrl, registerUrl, active }: { loginUrl: string; 
 }
 
 /** Rappel discret de l'espace courant (sans lien vers les autres espaces). */
-export function SpaceBadge({ icon, label }: { icon: string; label: string }) {
+export function SpaceBadge({ label }: { label: string }) {
   return (
     <div className="role-chip">
-      <span className="icon" aria-hidden="true">{icon}</span>
       <span><strong>{label}</strong><small>Espace réservé</small></span>
     </div>
   );

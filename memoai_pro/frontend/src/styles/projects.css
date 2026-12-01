@@ -409,3 +409,6 @@
   font-size: 12px;
   color: #5b21b6;
 }
+
+/* Sans loupe : le texte de recherche commence au bord. */
+.scope-projects .search-input { padding-left: 16px; }

@@ -75,14 +75,13 @@ export default function ProjectsPage() {
               <p className="subtitle">Gérez tous vos mémoires et projets de recherche</p>
             </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button className="btn-secondary hide-mobile" onClick={load}>🔄 Rafraîchir</button>
+              <button className="btn-secondary hide-mobile" onClick={load}>Rafraîchir</button>
               <button className="btn-primary hide-mobile" onClick={() => navigate('/projects/new')}>+ Nouveau mémoire</button>
             </div>
           </div>
 
           <div className="search-bar">
             <div className="search-input-wrapper">
-              <span className="search-icon">🔍</span>
               <input type="search" value={search} onChange={e => setSearch(e.target.value)}
                      placeholder="Rechercher un mémoire..." className="search-input" aria-label="Rechercher un mémoire" />
             </div>
@@ -102,7 +101,7 @@ export default function ProjectsPage() {
 
           {error && !loading && (
             <div className="error-state">
-              <p>⚠️ {error}</p>
+              <p>{error}</p>
               <button className="btn-primary" onClick={load}>Réessayer</button>
             </div>
           )}
@@ -117,7 +116,7 @@ export default function ProjectsPage() {
                     <div className="project-status">
                       <span className={`status-badge ${STATUS_CLASS[p.status] ?? 'status-draft'}`}>{PROJECT_STATUS_LABELS[p.status] ?? p.status}</span>
                       <button className="btn-delete" title="Supprimer" aria-label={`Supprimer ${p.title}`}
-                              onClick={e => { e.stopPropagation(); remove(p); }}>🗑️</button>
+                              onClick={e => { e.stopPropagation(); remove(p); }}>Supprimer</button>
                     </div>
                     <h3>{p.title}</h3>
                     {p.theme && <p className="project-theme">{p.theme}</p>}
@@ -125,7 +124,7 @@ export default function ProjectsPage() {
 
                   <div className="supervision" onClick={e => e.stopPropagation()}>
                     {p.supervisor_detail ? (
-                      <span className="meta-item">🧑‍🏫 {p.supervisor_detail.academic_title} {p.supervisor_detail.full_name}</span>
+                      <span className="meta-item">{p.supervisor_detail.academic_title} {p.supervisor_detail.full_name}</span>
                     ) : !p.co_supervisor_detail && (
                       <span className="meta-item muted">Aucun encadreur rattaché</span>
                     )}
@@ -136,9 +135,9 @@ export default function ProjectsPage() {
                       {(p.status === 'DRAFT' || p.status === 'IN_PROGRESS') && (
                         <button className="btn-small primary" disabled={!p.supervisor && !p.co_supervisor}
                                 title={p.supervisor || p.co_supervisor ? '' : 'Ajoutez un encadreur pour pouvoir soumettre'}
-                                onClick={() => submit(p)}>📨 Soumettre à l'encadreur</button>
+                                onClick={() => submit(p)}>Soumettre à l'encadreur</button>
                       )}
-                      {p.status === 'REVIEW' && <span className="waiting">⏳ En attente de relecture</span>}
+                      {p.status === 'REVIEW' && <span className="waiting">En attente de relecture</span>}
                       {p.status !== 'ARCHIVED'
                         ? <button className="btn-small" onClick={() => archive(p)}>Archiver</button>
                         : <button className="btn-small" onClick={() => restore(p)}>Restaurer</button>}
@@ -147,13 +146,12 @@ export default function ProjectsPage() {
 
                   <div className="project-card-footer">
                     <div className="project-meta">
-                      {p.level && <span className="meta-item">📚 {LEVEL_LABELS[p.level]}</span>}
-                      {p.university && <span className="meta-item">🏫 {p.university}</span>}
-                      {p.academic_year && <span className="meta-item">📅 {p.academic_year}</span>}
+                      {p.level && <span className="meta-item">{LEVEL_LABELS[p.level]}</span>}
+                      {p.university && <span className="meta-item">{p.university}</span>}
+                      {p.academic_year && <span className="meta-item">{p.academic_year}</span>}
                     </div>
                     <div className="project-actions">
                       <span className="chapter-count">{(p.chapters ?? []).filter(c => c.parent === null).length} chapitre(s)</span>
-                      <span className="arrow">→</span>
                     </div>
                   </div>
                 </div>
@@ -161,7 +159,6 @@ export default function ProjectsPage() {
 
               {filtered.length === 0 && (
                 <div className="empty-state">
-                  <div className="empty-icon">📝</div>
                   <h3>Aucun mémoire trouvé</h3>
                   <p>{search ? `Aucun résultat pour « ${search} »` : 'Commencez votre premier mémoire dès maintenant'}</p>
                   <button className="btn-primary" onClick={() => navigate('/projects/new')}>+ Créer un mémoire</button>

@@ -78,7 +78,7 @@ export default function CollaborationModal({ projectId, onClose }: { projectId: 
   };
 
   return (
-    <Modal title="👥 Collaboration" wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
+    <Modal title="Collaboration" wide onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Fermer</button>}>
       <form className="modal-section" onSubmit={invite}>
         <h4>Inviter un collaborateur</h4>
         <p className="muted small" style={{ marginTop: 0 }}>La personne doit déjà avoir un compte MemoAI Pro.</p>
@@ -94,7 +94,7 @@ export default function CollaborationModal({ projectId, onClose }: { projectId: 
         </div>
       </form>
 
-      {error && <div className="alert error">⚠ {error}</div>}
+      {error && <div className="alert error">{error}</div>}
 
       <h4 style={{ margin: '4px 0 10px' }}>Collaborateurs ({collaborators?.length ?? 0})</h4>
       {collaborators === null && !error && <div className="empty-box">Chargement…</div>}
@@ -111,7 +111,7 @@ export default function CollaborationModal({ projectId, onClose }: { projectId: 
                   <option value="editor">Éditeur</option>
                 </select>
               )}
-              <button className="btn-icon" aria-label={`Retirer ${c.user_name}`} title="Retirer" onClick={() => removeCollaborator(c)}>🗑️</button>
+              <button className="btn-icon" aria-label={`Retirer ${c.user_name}`} onClick={() => removeCollaborator(c)}>Retirer</button>
             </div>
           </div>
         ))}
@@ -121,7 +121,7 @@ export default function CollaborationModal({ projectId, onClose }: { projectId: 
         <h4 style={{ margin: 0 }}>Liens de partage ({links.length})</h4>
         <div style={{ display: 'flex', gap: 8 }}>
           {links.length > 0 && <button className="btn-danger" onClick={revokeAll} disabled={busy}>Tout révoquer</button>}
-          <button className="btn-secondary" onClick={createLink} disabled={busy}>🔗 Créer un lien</button>
+          <button className="btn-secondary" onClick={createLink} disabled={busy}>Créer un lien</button>
         </div>
       </div>
       <div className="item-list">
@@ -132,8 +132,8 @@ export default function CollaborationModal({ projectId, onClose }: { projectId: 
               <small>{shareUrl(l)} · créé le {formatDate(l.created_at)}</small>
             </div>
             <div className="item-actions">
-              <button className="btn-icon" title="Copier" aria-label="Copier le lien" onClick={() => copy(l)}>📋</button>
-              <button className="btn-icon" title="Supprimer" aria-label="Supprimer le lien" onClick={() => deleteLink(l)}>🗑️</button>
+              <button className="btn-icon" title="Copier" onClick={() => copy(l)}>Copier</button>
+              <button className="btn-icon" title="Supprimer" onClick={() => deleteLink(l)}>Supprimer</button>
             </div>
           </div>
         ))}

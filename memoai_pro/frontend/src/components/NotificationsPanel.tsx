@@ -65,7 +65,7 @@ export default function NotificationsPanel({ onChange, onNavigate }: { onChange:
       </div>
       {error && <p className="notif-empty">{error}</p>}
       {!error && items === null && <p className="notif-empty">Chargement…</p>}
-      {items?.length === 0 && <p className="notif-empty">📭 Aucune notification</p>}
+      {items?.length === 0 && <p className="notif-empty">Aucune notification</p>}
       <ul className="notif-list">
         {items?.map(n => (
           <li key={n.id}>

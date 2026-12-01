@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, FileText, Quote, RotateCcw, Trash2, type LucideIcon } from 'lucide-react';
 
 import { describeError } from '../../api/client';
 import { trashApi, type TrashItem, type TrashKind } from '../../api/services';
@@ -9,10 +8,10 @@ import { formatDateTime } from '../../lib/format';
 import '../../styles/projects.css';
 import '../../styles/trash.css';
 
-const KIND: Record<TrashKind, { icon: LucideIcon; label: string }> = {
-  project: { icon: BookOpen, label: 'Mémoires' },
-  chapter: { icon: FileText, label: 'Chapitres et sections' },
-  reference: { icon: Quote, label: 'Références' },
+const KIND: Record<TrashKind, { label: string }> = {
+  project: { label: 'Mémoires' },
+  chapter: { label: 'Chapitres et sections' },
+  reference: { label: 'Références' },
 };
 
 type Filter = 'all' | TrashKind;
@@ -103,9 +102,9 @@ export default function TrashPage() {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button className="btn-secondary hide-mobile" onClick={load} disabled={loading}>🔄 Rafraîchir</button>
+              <button className="btn-secondary hide-mobile" onClick={load} disabled={loading}>Rafraîchir</button>
               <button className="btn-danger-outline" onClick={empty} disabled={!items.length || busy !== null}>
-                <Trash2 size={16} aria-hidden="true" /> Vider la corbeille
+                Vider la corbeille
               </button>
             </div>
           </div>
@@ -125,14 +124,13 @@ export default function TrashPage() {
 
           {error && !loading && (
             <div className="error-state">
-              <p>⚠️ {error}</p>
+              <p>{error}</p>
               <button className="btn-primary" onClick={load}>Réessayer</button>
             </div>
           )}
 
           {!loading && !error && shown.length === 0 && (
             <div className="empty-state">
-              <Trash2 size={40} strokeWidth={1.5} aria-hidden="true" />
               <h3>La corbeille est vide</h3>
               <p>Les mémoires, chapitres et références que vous supprimez apparaîtront ici.</p>
             </div>
@@ -141,11 +139,9 @@ export default function TrashPage() {
           {!loading && !error && shown.length > 0 && (
             <ul className="trash-list">
               {shown.map(item => {
-                const Icon = KIND[item.kind].icon;
                 const left = daysLeft(item.purge_at);
                 return (
                   <li key={key(item)} className="trash-item">
-                    <span className={`trash-icon kind-${item.kind}`}><Icon size={20} aria-hidden="true" /></span>
                     <div className="trash-info">
                       <strong>{item.title}</strong>
                       <span className="trash-meta">
@@ -161,10 +157,10 @@ export default function TrashPage() {
                     </div>
                     <div className="trash-actions">
                       <button className="btn-small primary" disabled={busy !== null} onClick={() => restore(item)}>
-                        <RotateCcw size={14} aria-hidden="true" /> Restaurer
+                        Restaurer
                       </button>
                       <button className="btn-small danger" disabled={busy !== null} onClick={() => remove(item)}>
-                        <Trash2 size={14} aria-hidden="true" /> Supprimer
+                        Supprimer
                       </button>
                     </div>
                   </li>

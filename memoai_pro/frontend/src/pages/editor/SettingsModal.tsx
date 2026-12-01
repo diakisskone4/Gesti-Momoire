@@ -45,7 +45,7 @@ export default function SettingsModal({ project, onClose, onSaved }: { project: 
   };
 
   return (
-    <Modal title="⚙ Paramètres du mémoire" onClose={onClose} footer={<>
+    <Modal title="Paramètres du mémoire" onClose={onClose} footer={<>
       <button className="btn-secondary" onClick={onClose}>Annuler</button>
       <button className="btn-primary" onClick={save} disabled={saving || !title.trim()}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
     </>}>
@@ -84,7 +84,7 @@ export default function SettingsModal({ project, onClose, onSaved }: { project: 
         </fieldset>
       )}
 
-      {error && <div className="alert error">⚠ {error}</div>}
+      {error && <div className="alert error">{error}</div>}
     </Modal>
   );
 }

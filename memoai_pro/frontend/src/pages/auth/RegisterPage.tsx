@@ -62,7 +62,7 @@ export default function RegisterPage({ roleCode = 'STUDENT' }: { roleCode?: Role
     >
       <AuthTabs loginUrl={loginPath(role)} registerUrl={registerPath(role)} active="register" />
 
-      {!isStudent && <SpaceBadge icon={role.icon} label={`Espace ${role.label.toLowerCase()}`} />}
+      {!isStudent && <SpaceBadge label={`Espace ${role.label.toLowerCase()}`} />}
 
       <span className="eyebrow">Nouveau compte</span>
       <h2>{isStudent ? 'Créez votre compte étudiant' : `Créez votre compte ${role.label.toLowerCase()}`}</h2>
