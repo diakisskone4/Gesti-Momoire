@@ -169,7 +169,7 @@ REST_FRAMEWORK = {
         'shared': '30/min',
         'ai': os.environ.get('THROTTLE_AI', '150/hour'),  # « Rédiger le mémoire » : un appel par chapitre
         'upload': '60/hour',
-        'payment_declare': '15/hour',        # déclarations de paiement par client
+        'payment_start': '10/hour',          # demandes de paiement envoyées aux téléphones
     },
     # Vercel : l'adresse réelle du visiteur est la première de X-Forwarded-For.
     'NUM_PROXIES': 1 if ON_VERCEL else None,
@@ -304,25 +304,14 @@ else:
 STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '')
 
-# API de paiement de MemoAI (modeles/mobile_money.py) : les clients paient directement sur ce numéro
-# par Orange Money, Moov Money ou Wave. Vide : le paiement passe par Jɛmɛnipay.
-PAYMENT_NUMBER = '' if TESTING else os.environ.get('PAYMENT_NUMBER', '').strip()
-# Numéro propre à un opérateur, s'il diffère : PAYMENT_NUMBER_ORANGE, PAYMENT_NUMBER_MOOV, PAYMENT_NUMBER_WAVE.
-PAYMENT_NUMBERS = {} if TESTING else {
-    operator: os.environ.get(f'PAYMENT_NUMBER_{operator.upper()}', '').strip() for operator in ('orange', 'moov', 'wave')}
-PAYMENT_HOLDER = os.environ.get('PAYMENT_HOLDER', '').strip()  # nom du bénéficiaire, affiché au client
-PAYMENT_NOTIFY_EMAILS = env_list('PAYMENT_NOTIFY_EMAILS')  # vide : tous les administrateurs
-
-# Jɛmɛnipay : paiement des modèles de mémoire (page de paiement hébergée).
-# Le mode découle de la clé publique : pk_live_… = argent réel, pk_test_… = bac à sable (paiements simulés).
-JEMENI_PUBLIC_KEY = os.environ.get('JEMENI_PUBLIC_KEY', '').strip()
-JEMENI_SECRET_KEY = os.environ.get('JEMENI_SECRET_KEY', '').strip()
-JEMENI_TOKEN = os.environ.get('JEMENI_TOKEN', '').strip()  # jeton utilisateur
-JEMENI_WEBHOOK_SECRET = os.environ.get('JEMENI_WEBHOOK_SECRET', '').strip()
-JEMENI_API_URL = os.environ.get('JEMENI_API_URL', 'https://jemeni.net/api')
-JEMENI_COUNTRY = os.environ.get('JEMENI_COUNTRY', 'ml')
-# Paiements simulés (clés de test) : jamais en production, sinon les modèles seraient gratuits pour tous.
-JEMENI_ALLOW_SANDBOX = env_bool('JEMENI_ALLOW_SANDBOX', not ON_VERCEL)
+# Paiement des modèles : B-Pay (Babimo). Adresse de l'API et référence client fournies par Babimo ;
+# identifiants = compte développeur B-Pay. Sans ces valeurs, le paiement est fermé.
+BPAY_API_URL = os.environ.get('BPAY_API_URL', '').strip()
+BPAY_EMAIL = os.environ.get('BPAY_EMAIL', '').strip()
+BPAY_PASSWORD = os.environ.get('BPAY_PASSWORD', '').strip()
+BPAY_CLIENT_REF = os.environ.get('BPAY_CLIENT_REF', '').strip()
+# Secret placé dans l'adresse de notification (B-Pay ne signe pas ses notifications).
+BPAY_NOTIFY_SECRET = os.environ.get('BPAY_NOTIFY_SECRET', '').strip()
 MODELE_PRICE = os.environ.get('MODELE_PRICE', '5000')  # prix d'un modèle (XOF) à sa création
 
 # IA : fournisseur au choix — "openrouter" (API compatible OpenAI) ou "anthropic" (API Claude)

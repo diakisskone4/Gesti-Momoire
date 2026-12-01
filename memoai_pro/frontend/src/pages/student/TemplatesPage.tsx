@@ -9,7 +9,7 @@ import Modal from '../../components/Modal';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, formatPrice } from '../../lib/format';
 import type { MemoirTemplate, PaymentOptions, Project, TemplatePurchase } from '../../lib/models';
-import MobileMoneyModal from './MobileMoneyModal';
+import PaymentModal from './PaymentModal';
 import '../../styles/workspace.css';
 
 type LevelFilter = 'ALL' | 'LICENCE' | 'MASTER' | 'DOCTORAT' | 'OWNED';
@@ -26,7 +26,7 @@ const PURCHASE_STATUS: Record<string, string> = {
   PENDING: 'En attente de paiement', SUBMITTED: 'En vérification', PAID: 'Payé', FAILED: 'Échoué', CANCELLED: 'Annulé / expiré',
 };
 
-/** Catalogue des modèles de mémoire payants (mobile money direct, ou page Jɛmɛnipay selon le serveur). */
+/** Catalogue des modèles de mémoire payants (paiement B-Pay : Orange Money, Moov Money, Wave). */
 export default function TemplatesPage() {
   const toast = useToast();
   const navigate = useNavigate();
@@ -36,12 +36,11 @@ export default function TemplatesPage() {
   const [purchases, setPurchases] = useState<TemplatePurchase[]>([]);
   const [filter, setFilter] = useState<LevelFilter>('ALL');
   const [error, setError] = useState('');
-  const [buying, setBuying] = useState<string | null>(null);
   const [detail, setDetail] = useState<MemoirTemplate | null>(null);
   const [applyTo, setApplyTo] = useState<MemoirTemplate | null>(null);
   const [returnState, setReturnState] = useState<{ status: 'checking' | 'paid' | 'pending' | 'failed'; name?: string } | null>(null);
   const [options, setOptions] = useState<PaymentOptions | null>(null);
-  const [paying, setPaying] = useState<TemplatePurchase | null>(null);
+  const [paying, setPaying] = useState<React.ComponentProps<typeof PaymentModal>['target'] | null>(null);
   const pollTimer = useRef<number>();
 
   const load = useCallback(async () => {
@@ -61,27 +60,12 @@ export default function TemplatesPage() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { modelesApi.paymentOptions().then(setOptions).catch(() => undefined); }, []);
 
-  /** Ouvre le paiement d'un achat : fenêtre mobile money ou page Jɛmɛnipay. */
-  const openPayment = async (purchase: TemplatePurchase) => {
-    if (purchase.provider !== 'mobile_money') {
-      window.location.assign(purchase.checkout_url);
-      return;
-    }
-    const current = options?.mode === 'mobile_money' ? options : await modelesApi.paymentOptions();
-    if (current.mode !== 'mobile_money') throw new Error("Ce mode de paiement n'est plus proposé. Relancez l'achat.");
-    setOptions(current);
-    setDetail(null);
-    setBuying(null);
-    setPaying(purchase);
-  };
-
   const paymentUpdated = (purchase: TemplatePurchase) => {
-    setPaying(purchase);
     if (purchase.status === 'PAID') toast.success('Paiement confirmé', `Le modèle « ${purchase.template_name} » est débloqué.`);
-    if (purchase.status !== paying?.status) load();
+    load();
   };
 
-  // Retour de la page de paiement Jɛmɛnipay : /modeles?achat=<id>&transaction_id=…
+  // Retour de la page de paiement Wave : /modeles?achat=<id>
   useEffect(() => {
     const id = parseInt(searchParams.get('achat') ?? '', 10);
     if (!id) return;
@@ -118,14 +102,13 @@ export default function TemplatesPage() {
   const visible = useMemo(() => (templates ?? []).filter(t =>
     filter === 'ALL' ? true : filter === 'OWNED' ? t.owned && !t.is_free : t.level === filter || t.level === ''), [templates, filter]);
 
-  const buy = async (t: MemoirTemplate) => {
-    setBuying(t.slug);
-    try {
-      await openPayment(await modelesApi.purchase(t.slug));
-    } catch (err) {
-      setBuying(null);
-      toast.error('Paiement indisponible', describeError(err));
+  const buy = (t: MemoirTemplate) => {
+    if (!options?.enabled) {
+      toast.error('Paiement indisponible', "Le paiement n'est pas encore ouvert. Revenez très bientôt.");
+      return;
     }
+    setDetail(null);
+    setPaying({ slug: t.slug, name: t.name, price: t.price, currency: t.currency });
   };
 
   const retryPending = async (p: TemplatePurchase) => {
@@ -133,8 +116,9 @@ export default function TemplatesPage() {
       const updated = await modelesApi.verify(p.id);
       setPurchases(list => list.map(x => (x.id === updated.id ? updated : x)));
       if (updated.status === 'PAID') { toast.success('Paiement confirmé'); load(); }
-      else if (updated.status === 'SUBMITTED' || (updated.status === 'PENDING' && (updated.checkout_url || updated.provider === 'mobile_money'))) await openPayment(updated);
-      else toast.warning('Session expirée', 'Relancez un achat depuis le catalogue.');
+      else if (updated.status === 'PENDING' && updated.checkout_url) window.location.assign(updated.checkout_url);
+      else if (updated.status === 'PENDING' && options) setPaying(updated);
+      else toast.warning("Paiement non abouti", 'Relancez un achat depuis le catalogue.');
     } catch (err) {
       toast.error('Vérification impossible', describeError(err));
     }
@@ -160,7 +144,7 @@ export default function TemplatesPage() {
 
           {returnState && (
             <div className={returnState.status === 'paid' ? 'ok' : returnState.status === 'failed' ? 'error' : 'note'} role="status">
-              {returnState.status === 'checking' && '⏳ Vérification de votre paiement auprès de Jɛmɛnipay…'}
+              {returnState.status === 'checking' && '⏳ Vérification de votre paiement…'}
               {returnState.status === 'paid' && `✅ Paiement confirmé : « ${returnState.name} » est à vous. Cliquez sur « Utiliser ce modèle ».`}
               {returnState.status === 'pending' && "⏳ Paiement pas encore confirmé. S'il a abouti sur votre téléphone, il apparaîtra d'ici quelques minutes (voir « Mes achats » ci-dessous)."}
               {returnState.status === 'failed' && "Le paiement n'a pas abouti ou la session a expiré. Vous pouvez relancer l'achat."}
@@ -206,8 +190,8 @@ export default function TemplatesPage() {
                       <button className="btn" onClick={() => setDetail(t)}>Voir le plan</button>
                       {t.owned
                         ? <button className="btn primary" onClick={() => setApplyTo(t)}>Utiliser ce modèle</button>
-                        : <button className="btn primary" disabled={buying !== null} onClick={() => buy(t)}>
-                            {buying === t.slug ? 'Redirection…' : 'Acheter'}
+                        : <button className="btn primary" onClick={() => buy(t)}>
+                            Acheter
                           </button>}
                     </div>
                   </div>
@@ -217,9 +201,7 @@ export default function TemplatesPage() {
           </div>
 
           <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.6 }}>
-            {options?.mode === 'mobile_money'
-              ? '🔒 Paiement par Orange Money, Moov Money ou Wave. Le modèle est débloqué dès que nous avons confirmé la réception de votre paiement.'
-              : options?.mode === 'jemeni' && "🔒 Paiement sécurisé par Jɛmɛnipay : saisissez votre numéro Jɛmɛnipay, puis validez la demande dans l'application Jɛmɛnipay de votre téléphone. Le modèle est débloqué dès la confirmation du paiement."}
+            🔒 Paiement sécurisé par Orange Money, Moov Money ou Wave. Le modèle est débloqué dès la confirmation du paiement.
           </p>
 
           {purchases.length > 0 && (
@@ -235,8 +217,8 @@ export default function TemplatesPage() {
                         <td data-label="Date">{formatDate(p.paid_at ?? p.created_at)}</td>
                         <td className="num" data-label="Montant">{formatPrice(p.amount_charged ?? p.amount, p.currency)}</td>
                         <td data-label="Statut"><span className={`badge ${p.status === 'PAID' ? 'VALIDATED' : p.status === 'PENDING' || p.status === 'SUBMITTED' ? 'DRAFT' : 'ARCHIVED'}`}>
-                          {PURCHASE_STATUS[p.status]}</span>{p.status === 'FAILED' && p.review_note && <><br /><span className="muted">{p.review_note}</span></>}</td>
-                        <td className="cell-actions">{(p.status === 'PENDING' || p.status === 'SUBMITTED') && <button className="btn" onClick={() => retryPending(p)}>{p.status === 'SUBMITTED' ? 'Suivre' : 'Vérifier / payer'}</button>}</td>
+                          {PURCHASE_STATUS[p.status]}</span>{p.status === 'FAILED' && p.failure_reason && <><br /><span className="muted">{p.failure_reason}</span></>}</td>
+                        <td className="cell-actions">{p.status === 'PENDING' && <button className="btn" onClick={() => retryPending(p)}>Vérifier</button>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -249,12 +231,11 @@ export default function TemplatesPage() {
 
       {detail && (
         <TemplateDetailModal template={detail} cover={covers[detail.slug] ?? null} onClose={() => setDetail(null)}
-                             buying={buying !== null}
                              onBuy={() => buy(detail)} onUse={() => { setApplyTo(detail); setDetail(null); }} />
       )}
       {paying && options && (
-        <MobileMoneyModal key={paying.id} purchase={paying} options={options} onClose={() => { setPaying(null); load(); }}
-                          onUpdate={paymentUpdated} />
+        <PaymentModal key={'id' in paying ? paying.id : paying.slug} target={paying} options={options}
+                      onClose={() => { setPaying(null); load(); }} onUpdate={paymentUpdated} />
       )}
       {applyTo && (
         <ApplyModal template={applyTo} onClose={() => setApplyTo(null)}
@@ -265,8 +246,8 @@ export default function TemplatesPage() {
   );
 }
 
-function TemplateDetailModal({ template: t, cover, onClose, onBuy, onUse, buying }: {
-  template: MemoirTemplate; cover: string | null; onClose: () => void; onBuy: () => void; onUse: () => void; buying: boolean;
+function TemplateDetailModal({ template: t, cover, onClose, onBuy, onUse }: {
+  template: MemoirTemplate; cover: string | null; onClose: () => void; onBuy: () => void; onUse: () => void;
 }) {
   const items = t.structure ?? t.outline.map(o => ({ title: o.title, type: o.type, guidance: '', sections: o.sections.map(title => ({ title, guidance: '' })) }));
   return (
@@ -274,7 +255,7 @@ function TemplateDetailModal({ template: t, cover, onClose, onBuy, onUse, buying
       <button className="btn-secondary" onClick={onClose}>Fermer</button>
       {t.owned
         ? <button className="btn-primary" onClick={onUse}>Utiliser ce modèle</button>
-        : <button className="btn-primary" disabled={buying} onClick={onBuy}>Acheter — {formatPrice(t.price, t.currency)}</button>}
+        : <button className="btn-primary" onClick={onBuy}>Acheter — {formatPrice(t.price, t.currency)}</button>}
     </>}>
       <div className="tpl-detail">
         <div><CoverFrame html={cover} title={`Page de garde ${t.name}`} maxWidth={300} /></div>

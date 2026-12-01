@@ -1,5 +1,7 @@
+import hmac
 import json
 import logging
+import re
 
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
@@ -10,10 +12,11 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from projects.access import get_owned_project, get_readable_project
-from . import jemeni, mobile_money, services
+from . import bpay, services
 from .covers import cover_data, render_cover_html
 from .models import MemoirTemplate, TemplatePurchase
 from .serializers import MemoirTemplateSerializer, TemplatePurchaseSerializer
@@ -38,7 +41,8 @@ class MemoirTemplateViewSet(viewsets.ReadOnlyModelViewSet):
     GET  /modeles/                      catalogue (+ owned, aperçu du plan)
     GET  /modeles/<slug>/               détail (plan complet si acheté)
     GET  /modeles/<slug>/cover/         page de garde d'exemple (HTML, filigrane si non acheté)
-    POST /modeles/<slug>/purchase/      ouvre l'achat (mobile money ; sinon page Jɛmɛnipay → {checkout_url})
+    POST /modeles/<slug>/purchase/      lance le paiement B-Pay {operator, phone, otp?} → achat
+                                        (checkout_url : page Wave ; sinon validation sur le téléphone)
     POST /modeles/<slug>/apply/         applique le modèle acheté à un mémoire {project_id}
     """
     serializer_class = MemoirTemplateSerializer
@@ -60,7 +64,7 @@ class MemoirTemplateViewSet(viewsets.ReadOnlyModelViewSet):
         owned = template.id in owned_template_ids(request.user)
         return Response({'html': render_cover_html(template, cover_data(template), watermark=not owned)})
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=['post'], throttle_classes=[ScopedRateThrottle])
     def purchase(self, request, slug=None):
         template = self.get_object()
         user = request.user
@@ -68,39 +72,50 @@ class MemoirTemplateViewSet(viewsets.ReadOnlyModelViewSet):
             raise ValidationError({"error": "Ce modèle est gratuit : vous pouvez l'utiliser directement."})
         if template.is_owned_by(user):
             raise ValidationError({'error': 'Vous possédez déjà ce modèle.'})
+        if not bpay.is_enabled():
+            return Response({'error': "Le paiement n'est pas encore ouvert. Revenez très bientôt."}, status=503)
+        operator = str(request.data.get('operator') or '')
+        phone = clean_phone(request.data.get('phone'))
+        otp = re.sub(r'\D', '', str(request.data.get('otp') or ''))
+        if operator not in bpay.METHODS:
+            raise ValidationError({'error': 'Choisissez votre opérateur : Orange Money, Moov Money ou Wave.'})
+        if not phone:
+            raise ValidationError({'error': 'Saisissez votre numéro sur 8 chiffres (exemple : 76 12 34 56).'})
+        if otp and not 4 <= len(otp) <= 8:
+            raise ValidationError({'error': 'Le code de paiement doit comporter de 4 à 8 chiffres.'})
 
-        if mobile_money.is_enabled():
-            purchase, created = mobile_money.open_purchase(user, template)
-            return Response(TemplatePurchaseSerializer(purchase).data,
-                            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
-
-        pending = services.reusable_pending_purchase(user, template)
-        if pending:
-            return Response(TemplatePurchaseSerializer(pending).data)
+        # Un paiement précédent a peut-être abouti entre-temps : on le vérifie avant d'en lancer un autre.
+        for pending in TemplatePurchase.objects.filter(user=user, template=template, provider=bpay.PROVIDER,
+                                                       status=TemplatePurchase.PENDING):
+            try:
+                if services.refresh_purchase(pending).status == TemplatePurchase.PAID:
+                    return Response(TemplatePurchaseSerializer(pending).data)
+            except bpay.BPayError:
+                pass
 
         purchase = TemplatePurchase.objects.create(
             user=user, template=template, amount=template.price, currency=template.currency,
-            provider=jemeni.provider(),
-        )
+            provider=bpay.PROVIDER, operator=operator, payer_phone=phone)
+        purchase.transaction_reference = f'MEMOAI-{purchase.id}'
+        back = f'{settings.FRONTEND_URL}/modeles?achat={purchase.id}'
         try:
-            session = jemeni.create_checkout(
-                amount=template.price,
-                currency=template.currency,
-                description=f'Modèle « {template.name} »',
-                reference=f'MEMOAI-{purchase.id}',
-                return_url=f'{settings.FRONTEND_URL}/modeles?achat={purchase.id}',
-                metadata={'purchase_id': purchase.id, 'template': template.slug},
-            )
-        except jemeni.JemeniError as e:
-            purchase.status = TemplatePurchase.FAILED
-            purchase.save(update_fields=['status', 'updated_at'])
+            payment = bpay.create_payment(
+                operator=operator, amount=template.price, merchant_transaction_id=purchase.transaction_reference,
+                phone=phone, otp=otp, success_url=back, failed_url=back,
+                notify_url=request.build_absolute_uri(f'/modeles/webhook/bpay/{settings.BPAY_NOTIFY_SECRET}/'))
+        except bpay.BPayError as e:
+            purchase.status, purchase.failure_reason = TemplatePurchase.FAILED, str(e)[:255]
+            purchase.save()
             return payment_error(e)
-
-        purchase.checkout_session_id = session['id']
-        purchase.checkout_url = session['checkout_url']
-        purchase.transaction_reference = session['reference']
-        purchase.save(update_fields=['checkout_session_id', 'checkout_url', 'transaction_reference', 'updated_at'])
+        purchase.checkout_session_id = payment['pay_token']
+        purchase.checkout_url = payment['payment_url']
+        purchase.save()
         return Response(TemplatePurchaseSerializer(purchase).data, status=status.HTTP_201_CREATED)
+
+    def get_throttles(self):
+        if self.action == 'purchase':
+            self.throttle_scope = 'payment_start'  # limite les demandes de paiement envoyées aux téléphones
+        return super().get_throttles()
 
     @action(detail=True, methods=['post'])
     def apply(self, request, slug=None):
@@ -115,41 +130,32 @@ class MemoirTemplateViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class TemplatePurchaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    """Achats de l'utilisateur.
-
-    POST /modeles/achats/<id>/declare/  annonce un paiement mobile money {operator, phone, reference}
-    POST /modeles/achats/<id>/verify/   vérifie le paiement (message de l'opérateur, ou Jɛmɛnipay)
-    """
+    """Achats de l'utilisateur. POST /modeles/achats/<id>/verify/ vérifie le paiement auprès de B-Pay."""
     serializer_class = TemplatePurchaseSerializer
     permission_classes = [IsAuthenticated]
-    throttle_scope = None
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
             return TemplatePurchase.objects.none()
         return TemplatePurchase.objects.filter(user=self.request.user).select_related('template')
 
-    @action(detail=True, methods=['post'], throttle_scope='payment_declare')
-    def declare(self, request, pk=None):
-        purchase = self.get_object()
-        try:
-            mobile_money.declare(purchase, request.data.get('operator'), request.data.get('phone'),
-                                 request.data.get('reference'))
-        except mobile_money.PaymentError as e:
-            raise ValidationError({'error': str(e)})
-        return Response(self.get_serializer(purchase).data)
-
     @action(detail=True, methods=['post'])
     def verify(self, request, pk=None):
         purchase = self.get_object()
-        if purchase.provider == mobile_money.PROVIDER:
-            mobile_money.match_purchase(purchase)
-            return Response(self.get_serializer(purchase).data)
         try:
             services.refresh_purchase(purchase)
-        except jemeni.JemeniError as e:
+        except bpay.BPayError as e:
             return payment_error(e)
         return Response(self.get_serializer(purchase).data)
+
+
+class PaymentOptionsView(APIView):
+    """GET /modeles/paiement/ : opérateurs proposés au paiement."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({'enabled': bpay.is_enabled(),
+                         'operators': [{'code': code, **info} for code, info in bpay.OPERATORS.items()]})
 
 
 class ProjectCoverView(APIView):
@@ -168,28 +174,45 @@ class ProjectCoverView(APIView):
         return Response({'html': html})
 
 
+def clean_phone(value):
+    """« +223 76 12 34 56 » → « 76123456 » ; '' si ce n'est pas un numéro malien."""
+    digits = re.sub(r'\D', '', str(value or ''))
+    digits = re.sub(r'^(00)?223(?=\d{8}$)', '', digits)
+    return digits if re.fullmatch(r'\d{8}', digits) else ''
+
+
+def _identifiers(value, found=None):
+    """Toutes les valeurs simples d'une notification (le format exact n'est pas documenté par B-Pay)."""
+    found = set() if found is None else found
+    if isinstance(value, dict):
+        for item in value.values():
+            _identifiers(item, found)
+    elif isinstance(value, list):
+        for item in value:
+            _identifiers(item, found)
+    elif isinstance(value, (str, int)) and 0 < len(str(value)) <= 100:
+        found.add(str(value))
+    return found
+
+
 @csrf_exempt
 @require_POST
-def jemeni_webhook(request):
-    """Webhook Jɛmɛnipay (payment.success / payment.failed), signé en HMAC-SHA512.
-    Le contenu n'est jamais cru tel quel : l'achat est revérifié auprès de l'API."""
-    if not jemeni.is_valid_webhook(request.body, request.headers.get('X-Jemeni-Signature', '')):
-        return JsonResponse({'error': 'Signature invalide'}, status=401)
+def bpay_webhook(request, secret):
+    """Notification B-Pay (notify_url). L'adresse contient un secret ; le contenu n'est jamais cru :
+    les achats cités sont revérifiés auprès de l'API."""
+    expected = settings.BPAY_NOTIFY_SECRET
+    if not expected or not hmac.compare_digest(secret.encode(), expected.encode()):
+        return JsonResponse({'error': 'Inconnu'}, status=404)
     try:
-        payload = json.loads(request.body)
+        payload = json.loads(request.body or b'{}')
     except ValueError:
-        return JsonResponse({'error': 'JSON invalide'}, status=400)
-    data = payload.get('data') if isinstance(payload, dict) else None
-    if not isinstance(data, dict) or not str(payload.get('event', '')).startswith('payment.'):
-        return JsonResponse({'status': 'ignored'})
-
-    transaction_id = str(data.get('transaction_id') or '')
-    if not transaction_id:
-        return JsonResponse({'status': 'ignored'})
-    for purchase in TemplatePurchase.objects.filter(checkout_session_id=transaction_id):
+        payload = request.POST.dict()
+    ids = _identifiers(payload)
+    purchases = TemplatePurchase.objects.filter(provider=bpay.PROVIDER).exclude(status=TemplatePurchase.PAID)
+    for purchase in (purchases.filter(checkout_session_id__in=ids) | purchases.filter(transaction_reference__in=ids))[:5]:
         try:
             services.refresh_purchase(purchase)
-        except jemeni.JemeniError:
-            logger.warning("Webhook Jemeni : vérification impossible pour l'achat %s", purchase.id)
-            return JsonResponse({'error': 'Vérification temporairement impossible'}, status=503)  # Jemeni réessaiera
+        except bpay.BPayError:
+            logger.warning("Notification B-Pay : vérification impossible pour l'achat %s", purchase.id)
+            return JsonResponse({'error': 'Vérification temporairement impossible'}, status=503)
     return JsonResponse({'status': 'ok'})

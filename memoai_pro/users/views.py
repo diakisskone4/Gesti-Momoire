@@ -265,7 +265,7 @@ class AdminStatsView(APIView):
         )
         from modeles.models import TemplatePurchase
         # Les paiements simulés (clés de test) ne sont jamais des ventes.
-        templates = TemplatePurchase.objects.filter(status=TemplatePurchase.PAID).exclude(provider='jemeni_test').aggregate(
+        templates = TemplatePurchase.objects.filter(status=TemplatePurchase.PAID).exclude(provider__in=TemplatePurchase.TEST_PROVIDERS).aggregate(
             revenue=Sum('amount'), sold=Count('id'),
         )
         students = users_by_role.get('STUDENT', 0)

@@ -2,7 +2,6 @@
 # Construit un APK signé sans Gradle, avec les outils du SDK Android déjà installés.
 #
 #   bash build.sh                                     → build/MemoAI.apk
-#   bash build.sh ../android-encaissement Encaissement → build/Encaissement.apk (application du gérant)
 #
 # Prérequis : JDK 17+ (javac, keytool) et SDK Android (build-tools + une plateforme).
 # La clé de signature est créée au premier lancement dans $KEYSTORE_DIR (hors du dépôt Git) :

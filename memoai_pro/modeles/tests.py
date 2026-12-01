@@ -1,11 +1,10 @@
-"""Tests des modèles de mémoire et du paiement Jɛmɛnipay (API simulée : aucun appel réel)."""
-import hashlib
-import hmac
+"""Tests des modèles de mémoire et du paiement B-Pay (API simulée : aucun appel réel)."""
 import json
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
+from django.core.cache import cache
 from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -16,15 +15,17 @@ from .covers import cover_data, render_cover_html
 from .models import MemoirTemplate, TemplatePurchase
 
 PASSWORD = 'Motdepasse-Solide-2026'
-TX = '01m86jbwjce91t2dja8vgkf564'
-CHECKOUT = {'status': 'Success', 'message': 'ok', 'data': {
-    'checkout_url': f'https://jemeni.net/sandbox/pay/{TX}', 'expires_at': '2026-11-24T11:12:00+00:00',
-    'transaction': {'id': TX, 'amount': 5000, 'state': 1, 'reference': 'JP-1'}}}
+TOKEN = '89771141161615718121'
+LOGIN = {'status': 'success', 'authorisation': {'token': 'jwt-1', 'type': 'bearer'}}
 
 
-def payment_body(state, amount=5000, tx=TX):
-    return {'status': 'Success', 'message': 'Etat de votre transaction',
-            'data': {'id': tx, 'amount': amount, 'state': state, 'reference': 'JP-1'}}
+def created(status='INITIATED', url=''):
+    return {'status': 201, 'data': {'payment_method': 'ML_PM_OM', 'status': status, 'pay_token': TOKEN,
+                                    'amount': 5000, 'payment_url': url}}
+
+
+def state(value):
+    return {'status': 200, 'statut': value, 'message': f'Your transaction is {value}'}
 
 
 def make_user(email, role='STUDENT'):
@@ -32,14 +33,40 @@ def make_user(email, role='STUDENT'):
 
 
 def fake_response(status, body):
-    resp = mock.Mock(status_code=status)
+    resp = mock.Mock(status_code=status, text=json.dumps(body))
     resp.json.return_value = body
     return resp
 
 
-@override_settings(JEMENI_PUBLIC_KEY='pk_live_x', JEMENI_SECRET_KEY='sk_live_x', JEMENI_TOKEN='jeton',
-                   JEMENI_API_URL='https://jemeni.test/api', JEMENI_WEBHOOK_SECRET='whsec_test',
-                   FRONTEND_URL='http://localhost:5173')
+class FakeBPay:
+    """Remplace l'API B-Pay : connexion, puis réponses successives aux appels de paiement."""
+
+    def __init__(self, *responses, login=(200, LOGIN)):
+        self.login, self.responses, self.calls, self.logins = login, list(responses), [], 0
+
+    def post(self, url, **kwargs):  # requests.post : connexion
+        self.logins += 1
+        return fake_response(*self.login)
+
+    def request(self, method, url, **kwargs):
+        self.calls.append((method, url, kwargs))
+        return fake_response(*self.responses.pop(0))
+
+    def __enter__(self):
+        cache.clear()
+        self.patches = [mock.patch('modeles.bpay.requests.post', side_effect=self.post),
+                        mock.patch('modeles.bpay.requests.request', side_effect=self.request)]
+        for patch in self.patches:
+            patch.start()
+        return self
+
+    def __exit__(self, *exc):
+        for patch in self.patches:
+            patch.stop()
+
+
+@override_settings(BPAY_API_URL='https://bpay.test', BPAY_EMAIL='dev@memoai.test', BPAY_PASSWORD='secret',
+                   BPAY_CLIENT_REF='CL-42', BPAY_NOTIFY_SECRET='notif-secret', FRONTEND_URL='http://localhost:5173')
 class TemplatePurchaseTests(APITestCase):
     def setUp(self):
         self.user = make_user('etu@test.com')
@@ -47,10 +74,17 @@ class TemplatePurchaseTests(APITestCase):
         self.template = MemoirTemplate.objects.get(slug='master-agronomie-environnement')
         self.client.force_authenticate(self.user)
 
-    def purchase(self):
-        with mock.patch('modeles.jemeni.requests.request', return_value=fake_response(200, CHECKOUT)) as req:
-            res = self.client.post(f'/modeles/{self.template.slug}/purchase/')
-        return res, req
+    def purchase(self, *responses, **data):
+        body = {'operator': 'orange', 'phone': '+223 76 12 34 56', **data}
+        with FakeBPay(*(responses or [(201, created())])) as api:
+            res = self.client.post(f'/modeles/{self.template.slug}/purchase/', body, format='json')
+        return res, api
+
+    def verify(self, *responses):
+        purchase = TemplatePurchase.objects.latest('id')
+        with FakeBPay(*responses) as api:
+            res = self.client.post(f'/modeles/achats/{purchase.id}/verify/')
+        return res, api
 
     def test_catalog_first_template_free_others_at_5000_xof(self):
         res = self.client.get('/modeles/')
@@ -72,11 +106,11 @@ class TemplatePurchaseTests(APITestCase):
         self.assertTrue(data['owned'])
         self.assertTrue(data['structure'])  # conseils détaillés débloqués
         self.assertNotIn('APERÇU', self.client.get(f'/modeles/{free.slug}/cover/').data['html'])
-        # Rien à payer : aucune page de paiement n'est créée.
-        with mock.patch('modeles.jemeni.requests.request') as req:
-            res = self.client.post(f'/modeles/{free.slug}/purchase/')
+        # Rien à payer : aucun paiement n'est lancé.
+        with FakeBPay() as api:
+            res = self.client.post(f'/modeles/{free.slug}/purchase/', {'operator': 'orange', 'phone': '76123456'})
         self.assertEqual(res.status_code, 400)
-        req.assert_not_called()
+        self.assertEqual((api.calls, api.logins), ([], 0))
         self.assertFalse(TemplatePurchase.objects.exists())
         # Application directe à un mémoire.
         project = Project.objects.create(user=self.user, title='Mémoire', theme='Thème', desired_pages=40)
@@ -89,133 +123,108 @@ class TemplatePurchaseTests(APITestCase):
         self.assertIn('APERÇU', res.data['html'])
         self.assertIn('République du Mali', res.data['html'])
 
-    def test_purchase_creates_signed_checkout(self):
-        res, req = self.purchase()
-        self.assertEqual(res.status_code, 201)
-        self.assertEqual(res.data['checkout_url'], CHECKOUT['data']['checkout_url'])
-        method, url = req.call_args.args
-        headers, body = req.call_args.kwargs['headers'], req.call_args.kwargs['data'].decode()
-        self.assertEqual((method, url), ('POST', 'https://jemeni.test/api/live/payments/checkout'))
-        # Signature : HMAC-SHA512(SK + AK + MÉTHODE + URL + CORPS + TIMESTAMP), clé = SK
-        message = f"sk_live_xpk_live_xPOST{url}{body}{headers['auth-timestamp']}"
-        self.assertEqual(headers['auth-signature'],
-                         hmac.new(b'sk_live_x', message.encode(), hashlib.sha512).hexdigest())
-        self.assertEqual((headers['auth-apiKey'], headers['auth-token']), ('pk_live_x', 'jeton'))
-        self.assertNotIn('sandbox', headers)
-        self.assertNotIn('sk_live_x', str(headers))  # la clé secrète n'est jamais envoyée
-        payload = json.loads(body)
+    def test_purchase_sends_payment_request(self):
+        res, api = self.purchase(otp='1234')
+        self.assertEqual((res.status_code, res.data['status'], res.data['checkout_url']), (201, 'PENDING', ''))
+        method, url, kwargs = api.calls[0]
+        self.assertEqual((method, url), ('POST', 'https://bpay.test/api/v1/paiement'))
+        self.assertEqual(kwargs['headers']['Authorization'], 'Bearer jwt-1')
         purchase = TemplatePurchase.objects.get()
-        self.assertEqual((payload['amount'], payload['country_code']), (5000, 'ml'))
-        self.assertEqual(payload['return_url'], f'http://localhost:5173/modeles?achat={purchase.id}')
-        self.assertEqual(payload['metadata']['purchase_id'], purchase.id)
-        self.assertEqual((purchase.provider, purchase.checkout_session_id), ('jemeni', TX))
+        self.assertEqual(kwargs['json'], {
+            'currency': 'XOF', 'payment_method': 'ML_PM_OM', 'merchant_transaction_id': f'MEMOAI-{purchase.id}',
+            'amount': 5000, 'telephone': '76123456', 'otp_code': '1234', 'refercence_cl': 'CL-42',
+            'success_url': f'http://localhost:5173/modeles?achat={purchase.id}',
+            'failed_url': f'http://localhost:5173/modeles?achat={purchase.id}',
+            'notify_url': 'http://testserver/modeles/webhook/bpay/notif-secret/'})
+        self.assertEqual((purchase.provider, purchase.operator, purchase.payer_phone, purchase.checkout_session_id),
+                         ('bpay', 'orange', '76123456', TOKEN))
 
-    @override_settings(JEMENI_PUBLIC_KEY='pk_test_x', JEMENI_SECRET_KEY='sk_test_x')
-    def test_test_keys_use_sandbox(self):
-        _, req = self.purchase()
-        self.assertEqual(req.call_args.args[1], 'https://jemeni.test/api/sandbox/payments/checkout')
-        self.assertEqual(req.call_args.kwargs['headers']['sandbox'], 'true')
-        self.assertEqual(TemplatePurchase.objects.get().provider, 'jemeni_test')
+    def test_each_operator_uses_its_collection_method_never_cashin(self):
+        for operator, method in (('orange', 'ML_PM_OM'), ('moov', 'ML_PM_MOOV'), ('wave', 'ML_PM_WAVE')):
+            TemplatePurchase.objects.all().delete()
+            _, api = self.purchase(operator=operator)
+            self.assertEqual(api.calls[-1][2]['json']['payment_method'], method)
+            self.assertNotIn('otp_code', api.calls[-1][2]['json'])
+            self.assertFalse(any('cashin' in call[1] for call in api.calls))
 
-    def test_simulated_payments_unlock_templates_only_with_test_keys(self):
-        TemplatePurchase.objects.create(user=self.user, template=self.template, amount=5000, status='PAID',
-                                        provider='jemeni_test')
-        self.assertFalse(self.template.is_owned_by(self.user))  # clés réelles : un paiement simulé ne compte pas
-        mine = next(t for t in self.client.get('/modeles/').data if t['slug'] == self.template.slug)
-        self.assertFalse(mine['owned'])
-        with override_settings(JEMENI_PUBLIC_KEY='pk_test_x'):
-            self.assertTrue(self.template.is_owned_by(self.user))
+    def test_wave_returns_payment_page(self):
+        res, _ = self.purchase((201, created(url='https://pay.wave.com/c/cos-1')), operator='wave')
+        self.assertEqual(res.data['checkout_url'], 'https://pay.wave.com/c/cos-1')
+        TemplatePurchase.objects.update(created_at=timezone.now() - timedelta(minutes=20))
+        self.assertEqual(self.client.get('/modeles/achats/').data[0]['checkout_url'], '')  # page expirée
 
-    @override_settings(JEMENI_PUBLIC_KEY='pk_test_x', JEMENI_ALLOW_SANDBOX=False)
-    def test_test_keys_are_refused_in_production(self):
-        """Production avec des clés de test : aucun paiement, aucun modèle débloqué par un paiement simulé."""
-        done = TemplatePurchase.objects.create(user=self.user, template=self.template, amount=5000, status='PAID',
-                                               provider='jemeni_test')
-        self.assertFalse(self.template.is_owned_by(self.user))
-        done.status, done.checkout_session_id, done.checkout_url = 'PENDING', TX, 'https://jemeni.net/sandbox/pay/x'
-        done.save()
-        with mock.patch('modeles.jemeni.requests.request') as req:
-            res = self.client.post(f'/modeles/{self.template.slug}/purchase/')
+    def test_invalid_requests_send_nothing(self):
+        for data in ({'operator': 'cashin'}, {'operator': 'ML_CASHIN_OM'}, {'phone': '123'}, {'phone': ''},
+                     {'otp': '12'}):
+            res, api = self.purchase(**data)
+            self.assertEqual(res.status_code, 400, data)
+            self.assertEqual(api.calls, [], data)
+        self.assertFalse(TemplatePurchase.objects.exists())
+
+    def test_payment_closed_without_configuration(self):
+        with override_settings(BPAY_CLIENT_REF=''):
+            res, api = self.purchase()
             self.assertEqual(res.status_code, 503)
-            res = self.client.post(f'/modeles/achats/{done.id}/verify/')
-            self.assertEqual((res.data['status'], res.data['checkout_url']), ('PENDING', ''))
-        req.assert_not_called()
+            self.assertFalse(self.client.get('/modeles/paiement/').data['enabled'])
+        self.assertEqual(api.calls, [])
+        self.assertTrue(self.client.get('/modeles/paiement/').data['enabled'])
 
-    def test_old_saspay_purchases(self):
-        """Achats SasPay : les payés restent acquis, les liens en attente ne sont plus proposés ni interrogés."""
-        old = TemplatePurchase.objects.create(user=self.user, template=self.template, amount=5000, provider='saspay',
-                                              checkout_session_id='sess-1', checkout_url='https://pay.saspay.me/c/abc')
-        with mock.patch('modeles.jemeni.requests.request') as req:
-            res = self.client.post(f'/modeles/achats/{old.id}/verify/')
-        req.assert_not_called()
-        self.assertEqual((res.data['status'], res.data['checkout_url']), ('PENDING', ''))
-        res, _ = self.purchase()
-        self.assertEqual(res.status_code, 201)  # nouvelle page Jɛmɛnipay, pas l'ancien lien
-        TemplatePurchase.objects.filter(pk=old.pk).update(status='PAID')
-        self.assertTrue(self.template.is_owned_by(self.user))
-
-    def test_expired_checkout_is_not_reused(self):
-        self.purchase()
-        TemplatePurchase.objects.update(created_at=timezone.now() - timedelta(minutes=40))
-        self.assertEqual(self.client.get('/modeles/achats/').data[0]['checkout_url'], '')
-        res, req = self.purchase()
-        self.assertEqual(res.status_code, 201)
-        req.assert_called_once()
-
-    def test_second_click_reuses_pending_session(self):
-        self.purchase()
-        res, req = self.purchase()
-        self.assertEqual(res.status_code, 200)
-        req.assert_not_called()
-        self.assertEqual(TemplatePurchase.objects.count(), 1)
-
-    def test_provider_error_is_reported(self):
-        body = {'status': 'Error', 'message': 'Signature invalide', 'data': None}
-        with mock.patch('modeles.jemeni.requests.request', return_value=fake_response(403, body)):
-            res = self.client.post(f'/modeles/{self.template.slug}/purchase/')
-        self.assertEqual(res.status_code, 503)
+    def test_refused_payment_and_errors(self):
+        res, _ = self.purchase((201, created(status='FAILED')))
+        self.assertEqual(res.status_code, 400)
         self.assertEqual(TemplatePurchase.objects.get().status, 'FAILED')
+        with FakeBPay(login=(401, {'message': 'Unauthorized'})):
+            res = self.client.post(f'/modeles/{self.template.slug}/purchase/', {'operator': 'moov', 'phone': '76123456'})
+        self.assertEqual(res.status_code, 503)  # identifiants refusés
 
-    def _verify(self, body, status=200):
-        purchase = TemplatePurchase.objects.get()
-        with mock.patch('modeles.jemeni.requests.request', return_value=fake_response(status, body)) as req:
-            res = self.client.post(f'/modeles/achats/{purchase.id}/verify/')
-        self.assertEqual(req.call_args.args, ('GET', f'https://jemeni.test/api/live/payments/{TX}'))
-        return res
+    def test_token_is_reused_then_renewed_when_expired(self):
+        with FakeBPay((201, created()), (401, {'message': 'Token expired'}), (200, state('PENDING'))) as api:
+            self.client.post(f'/modeles/{self.template.slug}/purchase/', {'operator': 'moov', 'phone': '76123456'})
+            self.client.post(f'/modeles/achats/{TemplatePurchase.objects.get().id}/verify/')
+        self.assertEqual(api.logins, 2)
+        self.assertEqual(api.calls[-1][:2], ('GET', f'https://bpay.test/api/v1/check-status/{TOKEN}'))
 
-    def test_verify_marks_paid_only_when_completed(self):
+    def test_verify_marks_paid_only_on_success(self):
         self.purchase()
-        for state in (0, 1):
-            self.assertEqual(self._verify(payment_body(state)).data['status'], 'PENDING')
-        res = self._verify(payment_body(2, amount='5000.00'))
+        for value in ('INITIATED', 'PENDING'):
+            self.assertEqual(self.verify((200, state(value)))[0].data['status'], 'PENDING')
+        self.assertFalse(self.template.is_owned_by(self.user))
+        res, _ = self.verify((200, state('SUCCESS')))
         self.assertEqual(res.data['status'], 'PAID')
         self.assertTrue(self.template.is_owned_by(self.user))
-        purchase = TemplatePurchase.objects.get()
-        self.assertEqual((purchase.transaction_id, purchase.amount_charged), (TX, Decimal('5000.00')))
+        _, api = self.verify()
+        self.assertEqual(api.calls, [])  # déjà payé : plus aucun appel
 
-    def test_refused_payment_then_late_confirmation(self):
+    def test_failed_then_late_success_is_recorded(self):
         self.purchase()
-        self.assertEqual(self._verify(payment_body(3)).data['status'], 'FAILED')
-        self.assertFalse(self.template.is_owned_by(self.user))
-        # Un paiement finalement confirmé est toujours enregistré.
-        self.assertEqual(self._verify(payment_body(2)).data['status'], 'PAID')
+        res, _ = self.verify((200, state('FAILED')))
+        self.assertEqual(res.data['status'], 'FAILED')
+        self.assertTrue(res.data['failure_reason'])
+        self.assertEqual(self.verify((200, state('SUCCESS')))[0].data['status'], 'PAID')
 
     def test_abandoned_payment_is_cancelled(self):
         self.purchase()
         TemplatePurchase.objects.update(created_at=timezone.now() - timedelta(hours=3))
-        self.assertEqual(self._verify(payment_body(1)).data['status'], 'CANCELLED')
+        self.assertEqual(self.verify((200, state('PENDING')))[0].data['status'], 'CANCELLED')
 
-    def test_underpaid_or_foreign_transaction_is_not_accepted(self):
+    def test_new_attempt_checks_previous_one_first(self):
         self.purchase()
-        self.assertEqual(self._verify(payment_body(2, amount=100)).data['status'], 'PENDING')
-        self.assertEqual(self._verify(payment_body(2, tx='autre')).data['status'], 'PENDING')
-        self.assertFalse(self.template.is_owned_by(self.user))
+        res, api = self.purchase((200, state('SUCCESS')))
+        self.assertEqual((res.status_code, res.data['status']), (200, 'PAID'))
+        self.assertEqual(len(api.calls), 1)  # aucun second paiement lancé
+        self.assertEqual(TemplatePurchase.objects.count(), 1)
+        self.assertEqual(self.purchase()[0].status_code, 400)  # modèle déjà acheté
 
-    def test_unknown_transaction_error_keeps_purchase_pending(self):
-        self.purchase()
-        res = self._verify({'status': 'Error', 'message': 'No query results', 'data': []}, status=500)
-        self.assertEqual(res.status_code, 502)
-        self.assertEqual(TemplatePurchase.objects.get().status, 'PENDING')
+    def test_old_providers_are_never_called(self):
+        old = TemplatePurchase.objects.create(user=self.user, template=self.template, amount=5000, provider='jemeni',
+                                              checkout_session_id='tx-1', checkout_url='https://jemeni.net/pay/x')
+        _, api = self.verify()
+        self.assertEqual(api.calls, [])
+        self.assertEqual(self.client.get('/modeles/achats/').data[0]['checkout_url'], '')
+        TemplatePurchase.objects.filter(pk=old.pk).update(status='PAID', provider='jemeni_test')
+        self.assertFalse(self.template.is_owned_by(self.user))  # paiement simulé
+        TemplatePurchase.objects.filter(pk=old.pk).update(provider='mobile_money')
+        self.assertTrue(self.template.is_owned_by(self.user))
 
     def test_cannot_verify_someone_elses_purchase(self):
         self.purchase()
@@ -298,32 +307,22 @@ class TemplatePurchaseTests(APITestCase):
                 self.assertIn('PRÉSENTÉ PAR', first_page)
                 self.assertIn('KAYES', first_page.upper())
 
-    def _webhook(self, body, secret='whsec_test'):
-        raw = json.dumps(body).encode()
-        sig = hmac.new(secret.encode(), raw, hashlib.sha512).hexdigest()
-        return self.client.generic('POST', '/modeles/webhook/jemeni/', raw, content_type='application/json',
-                                   HTTP_X_JEMENI_SIGNATURE=sig)
-
-    def test_webhook_rejects_bad_signature(self):
-        event = {'event': 'payment.success', 'data': {'transaction_id': TX}}
-        self.assertEqual(self._webhook(event, secret='wrong').status_code, 401)
-        with override_settings(JEMENI_WEBHOOK_SECRET=''):  # non configuré : tout est refusé
-            self.assertEqual(self._webhook(event, secret='').status_code, 401)
-
-    def test_webhook_confirms_purchase_through_api(self):
+    def test_notification_triggers_verification(self):
         self.purchase()
-        event = {'event': 'payment.success', 'data': {'transaction_id': TX, 'state': 2, 'amount': '5000'}}
-        # Le contenu du webhook n'est pas cru : l'API dit « en attente », l'achat reste en attente.
-        with mock.patch('modeles.jemeni.requests.request', return_value=fake_response(200, payment_body(1))):
-            self.assertEqual(self._webhook(event).status_code, 200)
-        self.assertEqual(TemplatePurchase.objects.get().status, 'PENDING')
-        with mock.patch('modeles.jemeni.requests.request', return_value=fake_response(200, payment_body(2))):
-            self.assertEqual(self._webhook(event).status_code, 200)
+        url = '/modeles/webhook/bpay/notif-secret/'
+        with FakeBPay((200, state('SUCCESS'))) as api:
+            self.assertEqual(self.client.post('/modeles/webhook/bpay/mauvais/', {'pay_token': TOKEN}, format='json').status_code, 404)
+            self.assertEqual(api.calls, [])
+            # Le contenu n'est pas cru (« SUCCESS » annoncé) : seul le statut de l'API compte.
+            res = self.client.post(url, {'data': {'pay_token': TOKEN, 'status': 'SUCCESS'}}, format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(api.calls[0][:2], ('GET', f'https://bpay.test/api/v1/check-status/{TOKEN}'))
         self.assertEqual(TemplatePurchase.objects.get().status, 'PAID')
-        # Nouvel envoi du même événement : aucun effet, aucun appel.
-        with mock.patch('modeles.jemeni.requests.request') as req:
-            self.assertEqual(self._webhook(event).status_code, 200)
-        req.assert_not_called()
+        with FakeBPay() as api:
+            self.client.post(url, {'merchant_transaction_id': f'MEMOAI-{TemplatePurchase.objects.get().id}'}, format='json')
+        self.assertEqual(api.calls, [])  # déjà payé
+        with override_settings(BPAY_NOTIFY_SECRET=''):
+            self.assertEqual(self.client.post('/modeles/webhook/bpay/x/', {}, format='json').status_code, 404)
 
 
 class CoverRenderingTests(APITestCase):

@@ -5,63 +5,36 @@ from django.db import transaction
 from django.utils import timezone
 
 from projects.models import Chapter
-from . import jemeni
+from . import bpay
 from .models import TemplatePurchase
 
 logger = logging.getLogger(__name__)
 
-# Une page de paiement Jɛmɛnipay expire au bout de 30 minutes.
-CHECKOUT_LIFETIME = timedelta(minutes=30)
-# En dessous de ce délai, la page existante est réutilisée (évite les doubles paiements).
-REUSE_PENDING_FOR = timedelta(minutes=25)
+# La page de paiement Wave et la demande de validation sur le téléphone restent valables peu de temps.
+CHECKOUT_LIFETIME = timedelta(minutes=15)
 # Sans confirmation au-delà de ce délai, l'achat est considéré comme abandonné.
 ABANDONED_AFTER = timedelta(hours=2)
 
 
 def is_payable(purchase):
-    return (jemeni.is_enabled() and purchase.status == TemplatePurchase.PENDING and bool(purchase.checkout_url)
-            and purchase.provider == jemeni.provider()
-            and purchase.created_at >= timezone.now() - CHECKOUT_LIFETIME)
-
-
-def reusable_pending_purchase(user, template):
-    if not jemeni.is_enabled():
-        return None
-    return (TemplatePurchase.objects
-            .filter(user=user, template=template, status=TemplatePurchase.PENDING, provider=jemeni.provider(),
-                    created_at__gte=timezone.now() - REUSE_PENDING_FOR)
-            .exclude(checkout_url='')
-            .first())
+    """Vrai si la page de paiement Wave de cet achat est encore utilisable."""
+    return (purchase.provider == bpay.PROVIDER and purchase.status == TemplatePurchase.PENDING
+            and bool(purchase.checkout_url) and purchase.created_at >= timezone.now() - CHECKOUT_LIFETIME)
 
 
 def refresh_purchase(purchase):
-    """Interroge Jɛmɛnipay et met l'achat à jour. Ne se fie jamais au seul retour du navigateur ni au
-    contenu du webhook : la transaction doit être à l'état « payé », pour le bon montant.
-    Un achat annulé ou échoué reste vérifiable : un paiement confirmé tardivement est toujours enregistré."""
-    if purchase.status == TemplatePurchase.PAID or not purchase.checkout_session_id:
+    """Interroge B-Pay et met l'achat à jour. Ne se fie jamais au retour du navigateur ni au contenu de la
+    notification : seul le statut donné par l'API compte. Un paiement confirmé tardivement est toujours enregistré."""
+    if purchase.status == TemplatePurchase.PAID or purchase.provider != bpay.PROVIDER or not purchase.checkout_session_id:
         return purchase
-    if not jemeni.is_enabled() or purchase.provider != jemeni.provider():
-        return purchase  # ancien achat SasPay, ou fait avec l'autre jeu de clés (test / réel)
-
-    payment = jemeni.get_payment(purchase.checkout_session_id)
-    if str(payment.get('id') or '') != purchase.checkout_session_id:
-        logger.error("Jemeni: transaction inattendue pour l'achat %s : %s", purchase.id, str(payment)[:300])
-        return purchase
-    state = jemeni.to_state(payment.get('state'))
-
-    if state == jemeni.STATE_COMPLETED:
-        amount = jemeni.to_decimal(payment.get('amount'))
-        if amount is None or amount < purchase.amount:
-            logger.error("Jemeni: montant incohérent pour l'achat %s : %s", purchase.id, str(payment)[:300])
-            return purchase
-        mark_paid(purchase, purchase.checkout_session_id,
-                  str(payment.get('reference') or purchase.transaction_reference), amount)
-        return purchase
-
-    if purchase.status == TemplatePurchase.PENDING:
-        if state in jemeni.STATES_FAILED:
+    state = bpay.check_status(purchase.checkout_session_id)
+    if state == 'PAID':
+        mark_paid(purchase, purchase.checkout_session_id, purchase.transaction_reference, purchase.amount)
+    elif purchase.status == TemplatePurchase.PENDING:
+        if state == 'FAILED':
             purchase.status = TemplatePurchase.FAILED
-            purchase.save(update_fields=['status', 'updated_at'])
+            purchase.failure_reason = "Le paiement n'a pas abouti (refusé, annulé ou expiré)."
+            purchase.save(update_fields=['status', 'failure_reason', 'updated_at'])
         elif purchase.created_at < timezone.now() - ABANDONED_AFTER:
             purchase.status = TemplatePurchase.CANCELLED
             purchase.save(update_fields=['status', 'updated_at'])

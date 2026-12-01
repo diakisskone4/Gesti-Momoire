@@ -230,11 +230,10 @@ export interface TemplatePurchase {
   template_slug: string;
   template_name: string;
   status: 'PENDING' | 'SUBMITTED' | 'PAID' | 'FAILED' | 'CANCELLED';
-  provider: 'mobile_money' | 'jemeni' | 'jemeni_test' | 'saspay';
+  provider: string;
   operator: OperatorCode | '';
   payer_phone: string;
-  submitted_at: string | null;
-  review_note: string;
+  failure_reason: string;
   amount: string;
   currency: string;
   amount_charged: string | null;
@@ -244,33 +243,8 @@ export interface TemplatePurchase {
   paid_at: string | null;
 }
 
-/** Moyens de paiement : mobile money direct (numéro d'encaissement) ou page Jɛmɛnipay. */
+/** Paiement B-Pay : opérateurs proposés. */
 export interface PaymentOptions {
-  mode: 'mobile_money' | 'jemeni';
-  holder?: string;
-  operators?: { code: OperatorCode; label: string; ussd: string; steps: string; number: string; number_display: string }[];
-}
-
-export interface PaymentMessage {
-  id: number;
-  operator: OperatorCode;
-  text: string;
-  amount: string | null;
-  received_at: string;
-  purchase: number | null;
-}
-
-export interface AdminPayment extends TemplatePurchase {
-  buyer_name: string;
-  buyer_email: string;
-  suggestions: PaymentMessage[];
-  automatic: boolean;
-}
-
-export interface PaymentDevice {
-  id: number;
-  name: string;
-  is_active: boolean;
-  last_seen_at: string | null;
-  created_at: string;
+  enabled: boolean;
+  operators: { code: OperatorCode; label: string; hint: string }[];
 }

@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
-from . import mobile_money, services
-from .models import MemoirTemplate, PaymentDevice, PaymentMessage, TemplatePurchase
+from . import services
+from .models import MemoirTemplate, TemplatePurchase
 
 
 class MemoirTemplateSerializer(serializers.ModelSerializer):
@@ -39,44 +39,12 @@ class TemplatePurchaseSerializer(serializers.ModelSerializer):
     checkout_url = serializers.SerializerMethodField()
 
     def get_checkout_url(self, obj):
-        """Lien de paiement encore utilisable, sinon vide (lien expiré, ancien prestataire ou autre mode)."""
+        """Page de paiement Wave encore utilisable, sinon vide."""
         return obj.checkout_url if services.is_payable(obj) else ''
 
     class Meta:
         model = TemplatePurchase
         fields = ['id', 'template_slug', 'template_name', 'status', 'amount', 'currency', 'amount_charged',
-                  'checkout_url', 'transaction_reference', 'provider', 'operator', 'payer_phone', 'submitted_at',
-                  'review_note', 'created_at', 'paid_at']
-        read_only_fields = fields
-
-
-class PaymentMessageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PaymentMessage
-        fields = ['id', 'operator', 'text', 'amount', 'received_at', 'purchase']
-        read_only_fields = fields
-
-
-class PaymentDeviceSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PaymentDevice
-        fields = ['id', 'name', 'is_active', 'last_seen_at', 'created_at']
-        read_only_fields = fields
-
-
-class AdminPaymentSerializer(TemplatePurchaseSerializer):
-    """Paiement mobile money vu par l'administrateur, avec les messages reçus qui semblent correspondre."""
-    buyer_name = serializers.CharField(source='user.full_name', read_only=True)
-    buyer_email = serializers.EmailField(source='user.email', read_only=True)
-    suggestions = serializers.SerializerMethodField()
-    automatic = serializers.SerializerMethodField()
-
-    def get_suggestions(self, obj):
-        return PaymentMessageSerializer(mobile_money.suggestions(obj), many=True).data
-
-    def get_automatic(self, obj):
-        return obj.status == TemplatePurchase.PAID and obj.reviewed_by_id is None
-
-    class Meta(TemplatePurchaseSerializer.Meta):
-        fields = TemplatePurchaseSerializer.Meta.fields + ['buyer_name', 'buyer_email', 'suggestions', 'automatic']
+                  'checkout_url', 'transaction_reference', 'provider', 'operator', 'payer_phone', 'failure_reason',
+                  'created_at', 'paid_at']
         read_only_fields = fields
