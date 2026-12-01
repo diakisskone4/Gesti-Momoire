@@ -70,7 +70,7 @@ class FakeBPay:
 class TemplatePurchaseTests(APITestCase):
     def setUp(self):
         self.user = make_user('etu@test.com')
-        # Modèle payant au style « classique » (licence-classique est gratuit).
+        # Modèle payant (tous les modèles du catalogue sont payants).
         self.template = MemoirTemplate.objects.get(slug='master-agronomie-environnement')
         self.client.force_authenticate(self.user)
 
@@ -86,12 +86,11 @@ class TemplatePurchaseTests(APITestCase):
             res = self.client.post(f'/modeles/achats/{purchase.id}/verify/')
         return res, api
 
-    def test_catalog_first_template_free_others_at_5000_xof(self):
+    def test_catalog_all_templates_at_5000_xof(self):
         res = self.client.get('/modeles/')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(res.data), 14)
         prices = {t['slug']: (t['price'], t['currency'], t['is_free']) for t in res.data}
-        self.assertEqual(prices.pop('licence-classique'), ('0.00', 'XOF', True))
         self.assertEqual(set(prices.values()), {('5000.00', 'XOF', False)})
         self.assertEqual(len({t['cover_style'] for t in res.data}), 6)
         # Plan complet (conseils) réservé aux acheteurs ; titres visibles par tous.
@@ -102,6 +101,7 @@ class TemplatePurchaseTests(APITestCase):
     def test_free_template_is_available_to_everyone_without_payment(self):
         from projects.models import Project
         free = MemoirTemplate.objects.get(slug='licence-classique')
+        MemoirTemplate.objects.filter(pk=free.pk).update(price=0)  # un modèle à 0 FCFA reste utilisable sans payer
         data = next(t for t in self.client.get('/modeles/').data if t['slug'] == free.slug)
         self.assertTrue(data['owned'])
         self.assertTrue(data['structure'])  # conseils détaillés débloqués
@@ -117,6 +117,25 @@ class TemplatePurchaseTests(APITestCase):
         res = self.client.post(f'/modeles/{free.slug}/apply/', {'project_id': project.id})
         self.assertEqual(res.status_code, 200)
         self.assertGreater(res.data['chapters_created'], 0)
+
+    def test_licence_classique_becomes_paid_but_current_users_keep_it(self):
+        import importlib
+        from django.apps import apps
+        from projects.models import Project
+        migration = importlib.import_module('modeles.migrations.0009_licence_classique_payant')
+        classique = MemoirTemplate.objects.get(slug='licence-classique')
+        self.assertFalse(classique.is_free)
+        self.assertFalse(classique.is_owned_by(self.user))
+        # Étudiant qui l'utilisait quand il était gratuit : il le garde (achat « offert »).
+        MemoirTemplate.objects.filter(pk=classique.pk).update(price=0)
+        Project.objects.create(user=self.user, title='Mémoire', template=classique)
+        migration.make_paid(apps, None)
+        migration.make_paid(apps, None)  # sans doublon
+        classique.refresh_from_db()
+        self.assertEqual(classique.price, Decimal('5000'))
+        self.assertTrue(classique.is_owned_by(self.user))
+        self.assertEqual(TemplatePurchase.objects.filter(user=self.user, provider='offert').count(), 1)
+        self.assertFalse(classique.is_owned_by(make_user('nouveau@test.com')))
 
     def test_cover_preview_is_watermarked_until_purchased(self):
         res = self.client.get(f'/modeles/{self.template.slug}/cover/')
