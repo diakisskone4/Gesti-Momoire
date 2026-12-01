@@ -75,11 +75,10 @@ describe('TemplatesPage', () => {
     expect(screen.getAllByText(/(^|\D)5\s?000 FCFA/u).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Acheter' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Wave' }));
-    expect(screen.queryByLabelText(/Code de paiement/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Votre numéro/), { target: { value: '76 12 34 56' } });
     fireEvent.click(screen.getByRole('button', { name: /^Payer/ }));
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.wave.com/c/cos-1'));
-    expect(sent).toHaveBeenCalledWith({ operator: 'wave', phone: '76 12 34 56', otp: '' });
+    expect(sent).toHaveBeenCalledWith({ operator: 'wave', phone: '76 12 34 56' });
     vi.unstubAllGlobals();
   });
 
@@ -89,10 +88,10 @@ describe('TemplatesPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Acheter' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Orange Money' }));
     fireEvent.change(screen.getByLabelText(/Votre numéro/), { target: { value: '76123456' } });
-    fireEvent.change(screen.getByLabelText(/Code de paiement/), { target: { value: '12a34' } });
+    expect(screen.queryByLabelText(/Code de paiement/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Payer/ }));
     expect(await screen.findByText('Validez sur votre téléphone')).toBeInTheDocument();
-    expect(sent).toHaveBeenCalledWith({ operator: 'orange', phone: '76123456', otp: '1234' });
+    expect(sent).toHaveBeenCalledWith({ operator: 'orange', phone: '76123456' });
     expect(await screen.findByRole('dialog', { name: 'Paiement confirmé' }, { timeout: 9000 })).toBeInTheDocument();
     vi.unstubAllGlobals();
   }, 15000);

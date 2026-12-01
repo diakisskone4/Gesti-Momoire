@@ -24,7 +24,6 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
   const [purchase, setPurchase] = useState<TemplatePurchase | null>(initial);
   const [operator, setOperator] = useState<OperatorCode | ''>(initial?.operator ?? '');
   const [phone, setPhone] = useState(initial?.payer_phone ?? '');
-  const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [polls, setPolls] = useState(0);
@@ -59,7 +58,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
     setError('');
     try {
       const created = await modelesApi.purchase(initial ? initial.template_slug : (target as { slug: string }).slug,
-                                                { operator, phone, otp: operator === 'orange' ? otp : '' });
+                                                { operator, phone });
       if (created.status === 'PENDING' && created.checkout_url) {
         window.location.assign(created.checkout_url); // Wave : page de paiement, retour sur /modeles?achat=
         return;
@@ -134,12 +133,6 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
               <input type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={20} placeholder="76 12 34 56"
                      value={phone} onChange={e => setPhone(e.target.value)} />
             </label>
-            {operator === 'orange' && (
-              <label className="form-field">Code de paiement Orange Money (si demandé)
-                <input inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="Facultatif"
-                       value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} />
-              </label>
-            )}
             <p className="muted small">{info.hint}</p>
           </>
         )}
