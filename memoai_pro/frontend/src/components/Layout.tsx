@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import PullToRefresh from './PullToRefresh';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import {
+  Bell, BookOpen, FilePlus2, LayoutDashboard, LayoutTemplate, LogOut, Menu, Moon, Scale, ShieldCheck, Sparkles, Sun,
+  Trash2, UserRound, Users, X, type LucideIcon,
+} from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -11,23 +15,23 @@ import Logo from './Logo';
 import NotificationsPanel, { useUnreadCount } from './NotificationsPanel';
 import '../styles/layout.css';
 
-interface NavItem { path: string; label: string; short: string; }
+interface NavItem { path: string; icon: LucideIcon; label: string; short: string; }
 
-const PROFILE: NavItem = { path: '/profile', label: 'Mon profil', short: 'Profil' };
+const PROFILE: NavItem = { path: '/profile', icon: UserRound, label: 'Mon profil', short: 'Profil' };
 
 const NAV: Record<string, NavItem[]> = {
   STUDENT: [
-    { path: '/dashboard', label: 'Tableau de bord', short: 'Accueil' },
-    { path: '/projects', label: 'Mes mémoires', short: 'Mémoires' },
-    { path: '/projects/new', label: 'Nouveau mémoire', short: 'Nouveau' },
-    { path: '/modeles', label: 'Modèles de mémoire', short: 'Modèles' },
-    { path: '/assistant', label: 'Assistant IA', short: 'Assistant' },
-    { path: '/corbeille', label: 'Corbeille', short: 'Corbeille' },
+    { path: '/dashboard', icon: LayoutDashboard, label: 'Tableau de bord', short: 'Accueil' },
+    { path: '/projects', icon: BookOpen, label: 'Mes mémoires', short: 'Mémoires' },
+    { path: '/projects/new', icon: FilePlus2, label: 'Nouveau mémoire', short: 'Nouveau' },
+    { path: '/modeles', icon: LayoutTemplate, label: 'Modèles de mémoire', short: 'Modèles' },
+    { path: '/assistant', icon: Sparkles, label: 'Assistant IA', short: 'Assistant' },
+    { path: '/corbeille', icon: Trash2, label: 'Corbeille', short: 'Corbeille' },
   ],
-  SUPERVISOR: [{ path: '/supervision', label: 'Mémoires encadrés', short: 'Encadrés' }],
-  CO_SUPERVISOR: [{ path: '/supervision', label: 'Mémoires co-encadrés', short: 'Co-encadrés' }],
-  JURY: [{ path: '/jury', label: 'Mémoires à évaluer', short: 'À évaluer' }],
-  ADMIN: [{ path: '/admin', label: 'Administration', short: 'Admin' }],
+  SUPERVISOR: [{ path: '/supervision', icon: Users, label: 'Mémoires encadrés', short: 'Encadrés' }],
+  CO_SUPERVISOR: [{ path: '/supervision', icon: Users, label: 'Mémoires co-encadrés', short: 'Co-encadrés' }],
+  JURY: [{ path: '/jury', icon: Scale, label: 'Mémoires à évaluer', short: 'À évaluer' }],
+  ADMIN: [{ path: '/admin', icon: ShieldCheck, label: 'Administration', short: 'Admin' }],
 };
 
 const HEADLINES: Record<string, string> = {
@@ -104,7 +108,7 @@ export default function Layout({ children, onRefresh }: { children: ReactNode; o
               <span><strong>MemoAI</strong><small>PRO</small></span>
             </Link>
             <button type="button" className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Fermer le menu">
-              Fermer
+              <X size={20} />
             </button>
           </div>
 
@@ -112,7 +116,7 @@ export default function Layout({ children, onRefresh }: { children: ReactNode; o
           <nav className="nav" aria-label="Navigation principale">
             {navItems.map(item => (
               <NavLink key={item.path} to={item.path} end className={({ isActive }) => (isActive ? 'active' : '')}>
-                <span>{item.label}</span>
+                <item.icon size={18} strokeWidth={1.9} aria-hidden="true" /> <span>{item.label}</span>
               </NavLink>
             ))}
           </nav>
@@ -120,9 +124,9 @@ export default function Layout({ children, onRefresh }: { children: ReactNode; o
           <div className="sidebar-bottom">
             <InstallButton className="sidebar-btn install-btn" />
             <button className="sidebar-btn theme-toggle" type="button" onClick={toggle}>
-              {isDark ? 'Mode clair' : 'Mode sombre'}
+              {isDark ? <><Sun size={16} /> Mode clair</> : <><Moon size={16} /> Mode sombre</>}
             </button>
-            <button className="sidebar-btn logout" type="button" onClick={confirmLogout}>Déconnexion</button>
+            <button className="sidebar-btn logout" type="button" onClick={confirmLogout}><LogOut size={16} /> Déconnexion</button>
           </div>
         </aside>
 
@@ -132,7 +136,7 @@ export default function Layout({ children, onRefresh }: { children: ReactNode; o
           <header className="topbar">
             <button type="button" className="menu-btn" onClick={() => setDrawerOpen(true)}
                     aria-label="Ouvrir le menu" aria-controls="app-sidebar" aria-expanded={drawerOpen}>
-              Menu
+              <Menu size={22} />
             </button>
             <Link className="topbar-brand" to={homeRoute} aria-label="MemoAI Pro — accueil">
               <Logo size={32} className="brand-mark" />
@@ -145,13 +149,13 @@ export default function Layout({ children, onRefresh }: { children: ReactNode; o
             <div className="topbar-actions">
               <button type="button" className="icon-btn theme-quick" onClick={toggle}
                       aria-label={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'} title={isDark ? 'Mode clair' : 'Mode sombre'}>
-                {isDark ? 'Clair' : 'Sombre'}
+                {isDark ? <Sun size={19} strokeWidth={1.9} /> : <Moon size={19} strokeWidth={1.9} />}
               </button>
               <div className="notification-wrapper" ref={wrapperRef}>
                 <button className="icon-btn notification-btn" type="button" title="Notifications"
                         aria-expanded={showNotifications} aria-label={`Notifications (${count} non lues)`}
                         onClick={() => setShowNotifications(s => !s)}>
-                  Notifications
+                  <Bell size={19} strokeWidth={1.9} />
                   {count > 0 && <span className="notification-badge">{count > 99 ? '99+' : count}</span>}
                 </button>
                 {showNotifications && (
@@ -174,6 +178,7 @@ export default function Layout({ children, onRefresh }: { children: ReactNode; o
           {tabItems.map(item => (
             <NavLink key={item.path} to={item.path} end
                      className={({ isActive }) => `tab${isActive ? ' active' : ''}${item.path === '/projects/new' ? ' tab-cta' : ''}`}>
+              <span className="tab-icon"><item.icon size={21} strokeWidth={1.9} aria-hidden="true" /></span>
               <span className="tab-label">{item.short}</span>
             </NavLink>
           ))}

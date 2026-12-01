@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Download, RefreshCw, Share, SquarePlus, WifiOff, X } from 'lucide-react';
 
 import { applyUpdate, installApp, usePwa } from './pwa';
 import '../styles/pwa.css';
@@ -18,13 +19,13 @@ export function IosInstallSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="pwa-sheet-overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className="pwa-sheet" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
-        <button type="button" className="pwa-icon-btn pwa-sheet-close" onClick={onClose} >Fermer</button>
+        <button type="button" className="pwa-icon-btn pwa-sheet-close" onClick={onClose} aria-label="Fermer"><X size={18} /></button>
         <img src="/icons/apple-touch-icon.png" alt="" width={56} height={56} className="pwa-sheet-logo" />
         <h2 id="ios-install-title">Installer MemoAI sur votre iPhone / iPad</h2>
         <ol className="pwa-steps">
-          <li><span className="pwa-step-icon pwa-step-num">1</span>
+          <li><span className="pwa-step-icon"><Share size={18} /></span>
             Dans Safari, touchez <strong>Partager</strong> (en bas de l'écran sur iPhone, en haut sur iPad).</li>
-          <li><span className="pwa-step-icon pwa-step-num">2</span>
+          <li><span className="pwa-step-icon"><SquarePlus size={18} /></span>
             Choisissez <strong>Sur l'écran d'accueil</strong>.</li>
           <li><span className="pwa-step-icon pwa-step-num">3</span>
             Touchez <strong>Ajouter</strong> : MemoAI s'ouvre ensuite comme une application.</li>
@@ -44,7 +45,7 @@ export function InstallButton({ className = '' }: { className?: string }) {
     <>
       <button type="button" className={className}
               onClick={() => (canInstall ? void installApp() : setShowIos(true))}>
-        Installer l'application
+        <Download size={16} /> Installer l'application
       </button>
       {showIos && <IosInstallSheet onClose={() => setShowIos(false)} />}
     </>
@@ -68,12 +69,13 @@ export default function PwaPrompts() {
     <>
       {offline && (
         <div className="pwa-offline" role="status">
-          Vous êtes hors ligne — les modifications seront possibles au retour de la connexion.
+          <WifiOff size={15} /> Vous êtes hors ligne — les modifications seront possibles au retour de la connexion.
         </div>
       )}
 
       {updateAvailable && (
         <div className="pwa-banner" role="status">
+          <span className="pwa-banner-icon"><RefreshCw size={18} /></span>
           <div className="pwa-banner-text">
             <strong>Nouvelle version disponible</strong>
             <span>Mettez à jour pour profiter des dernières améliorations.</span>
@@ -93,7 +95,7 @@ export default function PwaPrompts() {
                   onClick={() => (canInstall ? void installApp() : setShowIos(true))}>
             Installer
           </button>
-          <button type="button" className="pwa-icon-btn" onClick={dismiss} >Plus tard</button>
+          <button type="button" className="pwa-icon-btn" onClick={dismiss} aria-label="Plus tard"><X size={18} /></button>
         </div>
       )}
 

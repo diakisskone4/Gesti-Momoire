@@ -477,16 +477,3 @@
 @media (max-width: 360px) {
   .scope-layout .tab-label { font-size: 9.5px; }
 }
-
-/* Interface sans icônes : les boutons de la barre du haut portent un mot, leur largeur suit le texte. */
-.scope-layout .icon-btn, .scope-layout .menu-btn, .scope-layout .drawer-close {
-  width: auto; min-width: 0; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
-}
-.scope-layout .notification-btn { position: relative; }
-@media (max-width: 900px) {
-  .scope-layout .menu-btn { width: auto; padding: 0 6px; }
-  .scope-layout .topbar-actions { gap: 6px; }
-}
-@media (max-width: 380px) {
-  .scope-layout .topbar-brand strong { display: none; }
-}

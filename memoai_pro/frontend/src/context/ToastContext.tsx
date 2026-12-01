@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AlertTriangle, CheckCircle2, Info, X, XCircle, type LucideIcon } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 interface Toast { id: number; type: ToastType; title: string; message: string; }
@@ -11,6 +12,7 @@ interface ToastApi {
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
+const ICONS: Record<ToastType, LucideIcon> = { success: CheckCircle2, error: XCircle, info: Info, warning: AlertTriangle };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -36,14 +38,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toast-container" role="status" aria-live="polite">
         {toasts.map(t => {
+          const Icon = ICONS[t.type];
           return (
           <div key={t.id} className={`toast toast-${t.type}`} onClick={() => remove(t.id)}>
+            <span className="toast-icon" aria-hidden="true"><Icon size={17} strokeWidth={2.2} /></span>
             <div className="toast-content">
               <strong>{t.title}</strong>
               {t.message && <span>{t.message}</span>}
             </div>
             <button type="button" className="toast-close" aria-label="Fermer"
-                    onClick={e => { e.stopPropagation(); remove(t.id); }}>Fermer</button>
+                    onClick={e => { e.stopPropagation(); remove(t.id); }}><X size={16} /></button>
           </div>
           );
         })}

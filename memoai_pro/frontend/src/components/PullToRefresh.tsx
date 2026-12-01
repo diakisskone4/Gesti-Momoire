@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 
 const TRIGGER = 64;   // distance (px) à partir de laquelle on recharge
 const MAX = 96;
@@ -54,6 +55,9 @@ export default function PullToRefresh({ onRefresh }: { onRefresh: () => unknown 
   return (
     <div className={`ptr${busy ? ' busy' : ''}${pull >= TRIGGER ? ' ready' : ''}`} style={{ height: shown }} role="status"
          aria-live="polite">
+      <span className="ptr-icon" style={{ transform: busy ? undefined : `rotate(${pull * 3}deg)` }}>
+        <RefreshCw size={18} strokeWidth={2.2} />
+      </span>
       <span className="ptr-label">{busy ? 'Actualisation…' : pull >= TRIGGER ? 'Relâchez pour actualiser' : 'Tirez pour actualiser'}</span>
     </div>
   );

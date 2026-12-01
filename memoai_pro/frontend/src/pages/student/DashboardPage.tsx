@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArcElement, Chart, DoughnutController, Tooltip } from 'chart.js';
+import {
+  AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Circle, Clock, FilePlus2, FileText, GraduationCap,
+  LayoutTemplate, PenLine, RefreshCw, Send, Sparkles, Target, Trash2, UserRound,
+} from 'lucide-react';
 
 import { describeError } from '../../api/client';
 import { projectsApi } from '../../api/services';
@@ -103,10 +107,10 @@ export default function DashboardPage() {
 
   const activity = useMemo(() => projects
     .flatMap(p => [
-      { date: p.updated_at, text: `Mise à jour de « ${p.title} »` },
-      ...(p.submitted_at ? [{ date: p.submitted_at, text: `« ${p.title} » soumis pour relecture` }] : []),
-      ...(p.validated_at ? [{ date: p.validated_at, text: `« ${p.title} » validé` }] : []),
-      { date: p.created_at, text: `Création de « ${p.title} »` },
+      { date: p.updated_at, text: `Mise à jour de « ${p.title} »`, icon: PenLine },
+      ...(p.submitted_at ? [{ date: p.submitted_at, text: `« ${p.title} » soumis pour relecture`, icon: Send }] : []),
+      ...(p.validated_at ? [{ date: p.validated_at, text: `« ${p.title} » validé`, icon: CheckCircle2 }] : []),
+      { date: p.created_at, text: `Création de « ${p.title} »`, icon: FilePlus2 },
     ])
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 6), [projects]);
@@ -123,33 +127,34 @@ export default function DashboardPage() {
             <p className="dash-sub">Suivez l'avancement de vos mémoires et reprenez là où vous vous êtes arrêté.</p>
           </div>
           <div className="dash-actions hide-mobile">
-            <button className="dash-btn ghost" onClick={load} aria-label="Actualiser">Actualiser</button>
-            <Link className="dash-btn ghost" to="/modeles">Modèles</Link>
-            <Link className="dash-btn primary" to="/projects/new">Nouveau mémoire</Link>
+            <button className="dash-btn ghost" onClick={load} aria-label="Actualiser"><RefreshCw size={16} /> Actualiser</button>
+            <Link className="dash-btn ghost" to="/modeles"><LayoutTemplate size={16} /> Modèles</Link>
+            <Link className="dash-btn primary" to="/projects/new"><FilePlus2 size={16} /> Nouveau mémoire</Link>
           </div>
         </header>
 
         {/* Téléphone : raccourcis en tuiles, comme l'écran d'accueil d'une application. */}
         <nav className="quick-actions show-mobile" aria-label="Raccourcis">
-          <Link to="/projects/new" className="qa primary">Nouveau</Link>
-          <Link to="/modeles" className="qa">Modèles</Link>
-          <Link to="/assistant" className="qa">Assistant</Link>
-          <Link to="/corbeille" className="qa">Corbeille</Link>
+          <Link to="/projects/new" className="qa primary"><span><FilePlus2 size={20} /></span>Nouveau</Link>
+          <Link to="/modeles" className="qa"><span><LayoutTemplate size={20} /></span>Modèles</Link>
+          <Link to="/assistant" className="qa"><span><Sparkles size={20} /></span>Assistant</Link>
+          <Link to="/corbeille" className="qa"><span><Trash2 size={20} /></span>Corbeille</Link>
         </nav>
 
         {loading && <div className="dash-state"><span className="dash-spinner" /> Chargement du tableau de bord…</div>}
         {error && !loading && (
-          <div className="dash-state error">{error}
+          <div className="dash-state error"><AlertTriangle size={18} /> {error}
             <button className="dash-btn ghost" onClick={load}>Réessayer</button></div>
         )}
 
         {!loading && !error && projects.length === 0 && (
           <section className="dash-empty">
+            <GraduationCap size={40} strokeWidth={1.5} />
             <h2>Commencez votre premier mémoire</h2>
             <p>Créez votre mémoire, choisissez un modèle aux normes universitaires et laissez l'IA générer le plan et une première version du contenu.</p>
             <div className="dash-actions" style={{ justifyContent: 'center' }}>
-              <Link className="dash-btn primary" to="/projects/new">Créer un mémoire</Link>
-              <Link className="dash-btn ghost" to="/modeles">Découvrir les modèles</Link>
+              <Link className="dash-btn primary" to="/projects/new"><FilePlus2 size={16} /> Créer un mémoire</Link>
+              <Link className="dash-btn ghost" to="/modeles"><LayoutTemplate size={16} /> Découvrir les modèles</Link>
             </div>
           </section>
         )}
@@ -157,12 +162,12 @@ export default function DashboardPage() {
         {!loading && !error && projects.length > 0 && (
           <>
             <section className="kpis" aria-label="Indicateurs">
-              <Kpi label="Mémoires actifs" value={formatNumber(totals.active)}
+              <Kpi icon={BookOpen} label="Mémoires actifs" value={formatNumber(totals.active)}
                    foot={`${projects.length - totals.active} archivé(s)`} />
-              <Kpi label="Mots rédigés" value={formatNumber(totals.words)}
+              <Kpi icon={PenLine} label="Mots rédigés" value={formatNumber(totals.words)}
                    foot={`≈ ${formatNumber(Math.round(totals.words / 300))} pages`} />
-              <Kpi label="Progression moyenne" value={`${totals.avg} %`} foot="par rapport aux pages visées" bar={totals.avg} />
-              <Kpi label="En relecture" value={formatNumber(totals.review)}
+              <Kpi icon={Target} label="Progression moyenne" value={`${totals.avg} %`} foot="par rapport aux pages visées" bar={totals.avg} />
+              <Kpi icon={Send} label="En relecture" value={formatNumber(totals.review)}
                    foot={totals.changes ? `${totals.changes} correction(s) demandée(s)` : `${totals.validated} validé(s)`}
                    tone={totals.changes ? 'warn' : undefined} />
             </section>
@@ -181,7 +186,8 @@ export default function DashboardPage() {
                     </div>
 
                     {current.project.review_comment && current.project.status === 'IN_PROGRESS' && (
-                      <div className="callout warn">                        <span><strong>Corrections demandées :</strong> {current.project.review_comment}</span></div>
+                      <div className="callout warn"><AlertTriangle size={16} />
+                        <span><strong>Corrections demandées :</strong> {current.project.review_comment}</span></div>
                     )}
 
                     <div className="focus-stats">
@@ -198,15 +204,16 @@ export default function DashboardPage() {
                       </div>
                       <div>
                         <span className="label">Encadrement</span>
-                        <strong className="small-strong">                          {current.project.supervisor_detail?.full_name ?? 'Non rattaché'}</strong>
+                        <strong className="small-strong"><UserRound size={15} />
+                          {current.project.supervisor_detail?.full_name ?? 'Non rattaché'}</strong>
                         <small>{current.project.template_detail ? `Modèle : ${current.project.template_detail.name}` : 'Aucun modèle'}</small>
                       </div>
                     </div>
 
                     <div className="focus-foot">
-                      <span className="muted">Modifié {timeAgo(current.project.updated_at).toLowerCase()}</span>
+                      <span className="muted"><Clock size={14} /> Modifié {timeAgo(current.project.updated_at).toLowerCase()}</span>
                       <button className="dash-btn primary" onClick={() => navigate(`/projects/${current.project.id}/editor`)}>
-                        Continuer la rédaction
+                        Continuer la rédaction <ArrowRight size={16} />
                       </button>
                     </div>
                   </section>
@@ -215,13 +222,14 @@ export default function DashboardPage() {
                 <section className="card">
                   <div className="card-head">
                     <h2 className="card-title">Mes mémoires</h2>
-                    <Link to="/projects" className="link">Tout voir</Link>
+                    <Link to="/projects" className="link">Tout voir <ArrowRight size={14} /></Link>
                   </div>
                   {/* Téléphone : chaque mémoire est un widget (titre, statut, avancement). */}
                   <ul className="memo-widgets show-mobile">
                     {rows.slice(0, 6).map(({ project: p, progress }) => (
                       <li key={p.id}>
                         <Link to={`/projects/${p.id}/editor`} className="memo-widget">
+                          <span className="mw-icon"><FileText size={18} /></span>
                           <span className="mw-body">
                             <strong>{p.title}</strong>
                             <span className="mw-meta">
@@ -233,7 +241,7 @@ export default function DashboardPage() {
                               <small>{progress.percent} %</small>
                             </span>
                           </span>
-                         
+                          <ArrowRight size={16} className="mw-go" />
                         </Link>
                       </li>
                     ))}
@@ -247,7 +255,7 @@ export default function DashboardPage() {
                         {rows.slice(0, 6).map(({ project: p, progress }) => (
                           <tr key={p.id}>
                             <td>
-                              <Link to={`/projects/${p.id}/editor`} className="row-title">{p.title}</Link>
+                              <Link to={`/projects/${p.id}/editor`} className="row-title"><FileText size={16} /> {p.title}</Link>
                               <small className="muted">{LEVEL_LABELS[p.level]}{p.university ? ` · ${p.university}` : ''}</small>
                             </td>
                             <td><span className={`pill ${p.status}`}>{PROJECT_STATUS_LABELS[p.status]}</span></td>
@@ -257,7 +265,7 @@ export default function DashboardPage() {
                             </td>
                             <td className="num">{progress.chaptersTotal}</td>
                             <td className="nowrap">{formatDate(p.updated_at)}</td>
-                            <td><Link to={`/projects/${p.id}/editor`} className="icon-link" aria-label={`Ouvrir ${p.title}`}>Ouvrir</Link></td>
+                            <td><Link to={`/projects/${p.id}/editor`} className="icon-link" aria-label={`Ouvrir ${p.title}`}><ArrowRight size={16} /></Link></td>
                           </tr>
                         ))}
                       </tbody>
@@ -273,6 +281,7 @@ export default function DashboardPage() {
                     <ul className="steps">
                       {nextSteps(current.project).map(step => (
                         <li key={step.label} className={step.done ? 'done' : ''}>
+                          {step.done ? <CheckCircle2 size={18} /> : <Circle size={18} />}
                           <div>
                             {step.to && !step.done ? <Link to={step.to}>{step.label}</Link> : <span>{step.label}</span>}
                             <small>{step.hint}</small>
@@ -301,15 +310,16 @@ export default function DashboardPage() {
                   <h2 className="card-title">Activité récente</h2>
                   <ul className="timeline">
                     {activity.map((a, i) => (
-                      <li key={i}>
+                      <li key={i}><span className="t-icon"><a.icon size={14} /></span>
                         <div><p>{a.text}</p><small>{timeAgo(a.date)}</small></div></li>
                     ))}
                   </ul>
                 </section>
 
                 <Link to="/assistant" className="card promo">
-                                    <div><strong>Assistant IA</strong><small>Reformuler, résumer, traduire un passage</small></div>
-                 
+                  <Sparkles size={20} />
+                  <div><strong>Assistant IA</strong><small>Reformuler, résumer, traduire un passage</small></div>
+                  <ArrowRight size={16} />
                 </Link>
               </aside>
             </div>
@@ -320,12 +330,12 @@ export default function DashboardPage() {
   );
 }
 
-function Kpi({ label, value, foot, bar, tone }: {
-  label: string; value: string; foot: string; bar?: number; tone?: 'warn';
+function Kpi({ icon: Icon, label, value, foot, bar, tone }: {
+  icon: typeof BookOpen; label: string; value: string; foot: string; bar?: number; tone?: 'warn';
 }) {
   return (
     <div className={`kpi${tone ? ` ${tone}` : ''}`}>
-      <div className="kpi-top"><span className="kpi-label">{label}</span></div>
+      <div className="kpi-top"><span className="kpi-label">{label}</span><span className="kpi-icon"><Icon size={18} /></span></div>
       <strong className="kpi-value">{value}</strong>
       {bar !== undefined && <div className="bar small"><i style={{ width: `${bar}%` }} /></div>}
       <span className="kpi-foot">{foot}</span>
