@@ -12,7 +12,7 @@ configure({ asyncUtilTimeout: 8000 });
 
 const ITEM = {
   id: 3, title: 'Guide de méthodologie', description: 'Pas à pas', price: '15000.00', currency: 'XOF',
-  file_name: 'guide.pdf', content_type: 'application/pdf', size: 6, chunk_count: 2, owned: false, created_at: '2026-12-03T10:00:00Z',
+  file_name: 'guide.pdf', content_type: 'application/pdf', size: 6, chunk_count: 2, owned: false, cover_url: null as string | null, created_at: '2026-12-03T10:00:00Z',
 };
 const OPTIONS = { enabled: true, operators: [{ code: 'orange', label: 'Orange Money', hint: 'Validez sur votre téléphone.' }] };
 
@@ -46,7 +46,7 @@ describe('LibraryPage', () => {
       return json({ count: 0 });
     }));
     renderPage();
-    expect(await screen.findByText(ITEM.title)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: ITEM.title })).toBeInTheDocument();
     expect(screen.getByText(/^15\s?000 FCFA$/u)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Acheter' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Orange Money' }));
@@ -54,6 +54,24 @@ describe('LibraryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Payer/ }));
     expect(await screen.findByText('Validez sur votre téléphone')).toBeInTheDocument();
     expect(sent).toHaveBeenCalledWith({ operator: 'orange', phone: '76123456' });
+    vi.unstubAllGlobals();
+  });
+
+  it('affiche la couverture envoyée, sinon une couverture dessinée avec le titre', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      if (url.includes('/modeles/paiement/')) return json(OPTIONS);
+      if (url.includes('/bibliotheque/')) {
+        return json([{ ...ITEM, cover_url: 'https://memoai-backend.vercel.app/bibliotheque/couverture/abc/' },
+                     { ...ITEM, id: 4, title: 'Sans image' }]);
+      }
+      return json({ count: 0 });
+    }));
+    renderPage();
+    const img = await screen.findByRole('img', { name: `Couverture de « ${ITEM.title} »` });
+    expect(img).toHaveAttribute('src', 'https://memoai-backend.vercel.app/bibliotheque/couverture/abc/');
+    const drawn = screen.getByRole('img', { name: 'Couverture de « Sans image »' });
+    expect(drawn.tagName).toBe('DIV');
+    expect(drawn).toHaveTextContent('Sans image');
     vi.unstubAllGlobals();
   });
 

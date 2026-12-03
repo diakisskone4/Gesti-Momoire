@@ -23,6 +23,25 @@ const KIND: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'PowerPoint',
 };
 
+const PALETTE = ['#0f766e', '#1d4ed8', '#7c2d12', '#6d28d9', '#b45309', '#be123c', '#155e75', '#3f6212'];
+
+/** Couverture du document : image envoyée par l'administrateur, sinon couverture dessinée à partir du titre. */
+export function BookCover({ item }: { item: Pick<LibraryItem, 'id' | 'title' | 'cover_url' | 'content_type'> }) {
+  const [broken, setBroken] = useState(false);
+  if (item.cover_url && !broken) {
+    return <img className="book-cover" src={item.cover_url} alt={`Couverture de « ${item.title} »`} loading="lazy"
+                onError={() => setBroken(true)} />;
+  }
+  return (
+    <div className="book-cover book-cover-drawn" style={{ '--book-color': PALETTE[item.id % PALETTE.length] } as React.CSSProperties}
+         role="img" aria-label={`Couverture de « ${item.title} »`}>
+      <span className="book-cover-kind">{KIND[item.content_type] ?? 'Document'}</span>
+      <strong>{item.title}</strong>
+      <span className="book-cover-brand">MemoAI · Bibliothèque</span>
+    </div>
+  );
+}
+
 type Paying = { slug: string; name: string; price: string; currency: string; itemId: number } | LibraryPurchase;
 
 /** Bibliothèque : documents achetables par les étudiants, puis téléchargeables à volonté. */
@@ -102,7 +121,8 @@ export default function LibraryPage() {
           <div className="lib-grid">
             {items?.map(item => (
               <article key={item.id} className="lib-card">
-                <div className="lib-type"><FileText size={22} aria-hidden="true" /><span>{KIND[item.content_type] ?? 'Fichier'}</span></div>
+                <BookCover item={item} />
+                <div className="lib-type"><FileText size={16} aria-hidden="true" /><span>{KIND[item.content_type] ?? 'Fichier'}</span></div>
                 <h3>{item.title}</h3>
                 {item.description && <p className="theme">{item.description}</p>}
                 <p className="muted small">{item.file_name} · {formatSize(item.size)}</p>

@@ -169,3 +169,53 @@ class LibraryTests(APITestCase):
             mark_paid(p, 'x', 'y', 5000)
         self.assertEqual(notify.call_args.args[1:], (f'Achat confirmé : modèle « {t.name} »',
                                                      "Vous pouvez maintenant l'appliquer à vos mémoires.", 'template', t.id))
+
+
+def png_data_url(width=600, height=800):
+    from io import BytesIO
+
+    from PIL import Image
+    buffer = BytesIO()
+    Image.new('RGB', (width, height), (15, 118, 110)).save(buffer, format='PNG')
+    return 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode()
+
+
+@override_settings(BPAY_API_URL='https://bpay.test', BPAY_EMAIL='dev@memoai.test', BPAY_PASSWORD='secret',
+                   BPAY_CLIENT_REF='CL-42', BPAY_NOTIFY_SECRET='notif-secret')
+class LibraryCoverTests(LibraryTests):
+    def test_cover_uploaded_with_document_is_shown_to_students(self):
+        _, item_id = self.upload(cover=png_data_url())
+        url = self.client.get('/bibliotheque/').data[0]['cover_url']
+        self.assertTrue(url.startswith('http://testserver/bibliotheque/couverture/'))
+        res = APIClient().get(url)  # balise <img> : sans jeton de connexion
+        self.assertEqual((res.status_code, res['Content-Type']), (200, 'image/png'))
+        self.assertIn('immutable', res['Cache-Control'])
+        self.assertEqual(self.staff.get('/bibliotheque/admin/').data[0]['cover_url'], url)
+        self.assertEqual(self.client.get('/bibliotheque/').data[0]['cover_url'], url)  # adresse stable (cache)
+
+    def test_without_cover_the_site_draws_one(self):
+        self.upload()
+        self.assertIsNone(self.client.get('/bibliotheque/').data[0]['cover_url'])
+
+    def test_admin_changes_or_removes_cover_and_old_address_stops_working(self):
+        _, item_id = self.upload(cover=png_data_url())
+        old = self.client.get('/bibliotheque/').data[0]['cover_url']
+        res = self.staff.put(f'/bibliotheque/admin/{item_id}/couverture/', {'cover': png_data_url(300, 400)}, format='json')
+        new = res.data['cover_url']
+        self.assertNotEqual(new, old)
+        self.assertEqual(APIClient().get(old).status_code, 404)  # ancienne version
+        self.assertEqual(APIClient().get(new).status_code, 200)
+        self.assertEqual(self.client.put(f'/bibliotheque/admin/{item_id}/couverture/', {'cover': png_data_url()},
+                                         format='json').status_code, 403)  # étudiant
+        self.assertIsNone(self.staff.delete(f'/bibliotheque/admin/{item_id}/couverture/').data['cover_url'])
+        self.assertEqual(APIClient().get(new).status_code, 404)
+
+    def test_cover_addresses_cannot_be_forged_and_images_are_checked(self):
+        _, item_id = self.upload()
+        for token in ('abc', '1', f'{item_id}:1'):
+            self.assertEqual(APIClient().get(f'/bibliotheque/couverture/{token}/').status_code, 404)
+        bad = 'data:image/png;base64,' + base64.b64encode(b'<script>alert(1)</script>').decode()
+        res = self.staff.put(f'/bibliotheque/admin/{item_id}/couverture/', {'cover': bad}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(self.staff.put(f'/bibliotheque/admin/{item_id}/couverture/', {'cover': 'pas une image'},
+                                        format='json').status_code, 400)

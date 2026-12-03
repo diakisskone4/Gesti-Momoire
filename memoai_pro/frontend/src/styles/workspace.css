@@ -131,3 +131,34 @@
 .lib-type { display: inline-flex; align-items: center; gap: 8px; color: var(--primary, #0f766e); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .lib-form { display: grid; gap: 4px; max-width: 640px; }
 .lib-form .btn { justify-self: start; }
+
+/* Couvertures de la bibliothèque (format livre 3:4) */
+.book-cover { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: var(--bg-hover);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.book-cover-drawn { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 18px 16px;
+  box-sizing: border-box; color: #fff; text-align: center; overflow: hidden;
+  background-color: var(--book-color);
+  background-image: linear-gradient(160deg, var(--book-color) 0%, color-mix(in srgb, var(--book-color) 55%, #000) 100%); }
+.book-cover-drawn::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 10px; background: rgba(0, 0, 0, .22); }
+.book-cover-drawn strong { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.book-cover-kind { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.book-cover-brand { position: absolute; left: 0; right: 0; bottom: 12px; font-size: 10px; letter-spacing: .08em; opacity: .7; }
+.lib-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.lib-card .book-cover { margin-bottom: 6px; }
+.lib-admin-doc { display: flex; align-items: center; gap: 12px; }
+.lib-admin-doc .book-cover { width: 54px; flex: none; border-radius: 6px; box-shadow: none; }
+.lib-admin-doc .book-cover-drawn { padding: 6px; gap: 2px; }
+.lib-admin-doc .book-cover-drawn strong { font-size: 7px; -webkit-line-clamp: 4; }
+.lib-admin-doc .book-cover-kind, .lib-admin-doc .book-cover-brand { display: none; }
+/* Téléphone : deux livres par ligne */
+@media (max-width: 640px) {
+  .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .lib-card { padding: 10px; gap: 6px; border-radius: 14px; }
+  .lib-card h3 { font-size: 14px; }
+  .lib-card .theme { display: none; }
+  .lib-card .tpl-footer { flex-direction: column; align-items: stretch; gap: 8px; }
+  .lib-card .tpl-footer .btn { justify-content: center; }
+  .book-cover-drawn { padding: 12px 10px; gap: 6px; }
+  .book-cover-drawn strong { font-size: 13px; }
+  .book-cover-brand { font-size: 8px; bottom: 8px; }
+}

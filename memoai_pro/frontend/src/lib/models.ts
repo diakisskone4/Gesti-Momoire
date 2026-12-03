@@ -261,6 +261,8 @@ export interface LibraryItem {
   size: number;
   chunk_count: number;
   owned: boolean;
+  /** Adresse signée de l'image de couverture ; null : couverture dessinée par le site. */
+  cover_url: string | null;
   created_at: string;
 }
 

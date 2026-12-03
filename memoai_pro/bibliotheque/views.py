@@ -28,6 +28,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from modeles import bpay, services
 from modeles.views import clean_phone, payment_error
 from users.permissions import HasRole, IsAdminRole
+from .covers import read_cover
 from .models import LibraryChunk, LibraryItem, LibraryPurchase
 from .serializers import AdminLibraryItemSerializer, LibraryItemSerializer, LibraryPurchaseSerializer
 
@@ -68,7 +69,7 @@ class LibraryViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = None
 
     def get_queryset(self):
-        return LibraryItem.objects.filter(is_published=True, is_ready=True)
+        return LibraryItem.objects.filter(is_published=True, is_ready=True).defer('cover')  # images servies à part
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -155,7 +156,7 @@ class AdminLibraryViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins
     serializer_class = AdminLibraryItemSerializer
     permission_classes = [IsAdminRole]
     pagination_class = None
-    queryset = LibraryItem.objects.all()
+    queryset = LibraryItem.objects.defer('cover')
     http_method_names = ['get', 'post', 'put', 'patch', 'delete']
 
     def create(self, request, *args, **kwargs):
@@ -171,9 +172,11 @@ class AdminLibraryViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins
             raise ValidationError({'error': f'Le fichier doit faire au plus {MAX_SIZE // (1024 * 1024)} Mo.'})
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        cover = read_cover(request.data['cover']) if request.data.get('cover') else (None, '')
         item = serializer.save(file_name=name, content_type=FORMATS[ext][0], size=size,
                                chunk_count=-(-size // CHUNK_SIZE), created_by=request.user,
-                               is_ready=False, is_published=False)
+                               is_ready=False, is_published=False, cover=cover[0], cover_type=cover[1],
+                               cover_version=1 if cover[0] else 0)
         data = self.get_serializer(item).data
         data['chunk_size'] = CHUNK_SIZE
         return Response(data, status=status.HTTP_201_CREATED)
@@ -213,6 +216,18 @@ class AdminLibraryViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins
             raise ValidationError({'error': f'Taille du morceau incorrecte ({len(data)} octets au lieu de {expected}).'})
         LibraryChunk.objects.update_or_create(item=item, index=index, defaults={'data': data})
         return Response({'index': index, 'received': True})
+
+    @action(detail=True, methods=['put', 'delete'])
+    def couverture(self, request, pk=None):
+        """PUT {cover: data URL} : remplace la couverture ; DELETE : la retire (couverture générée)."""
+        item = self.get_object()
+        if request.method == 'DELETE':
+            item.cover, item.cover_type = None, ''
+        else:
+            item.cover, item.cover_type = read_cover(request.data.get('cover'))
+        item.cover_version += 1
+        item.save(update_fields=['cover', 'cover_type', 'cover_version', 'updated_at'])
+        return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=['post'])
     def terminer(self, request, pk=None):

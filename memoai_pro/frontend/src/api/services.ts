@@ -159,7 +159,7 @@ export const libraryApi = {
     downloadChunks(`${base}/${item.id}/morceaux`, item.content_type, onProgress),
   admin: {
     list: () => request<AdminLibraryItem[]>('/bibliotheque/admin/'),
-    create: (data: { title: string; description: string; price: string; file_name: string; size: number }) =>
+    create: (data: { title: string; description: string; price: string; file_name: string; size: number; cover?: string }) =>
       request<AdminLibraryItem>('/bibliotheque/admin/', { method: 'POST', body: data }),
     sendChunk: (id: number, index: number, data: string) =>
       request(`/bibliotheque/admin/${id}/morceaux/${index}/`, { method: 'PUT', body: { data } }),
@@ -168,6 +168,9 @@ export const libraryApi = {
     update: (id: number, data: Partial<Pick<AdminLibraryItem, 'title' | 'description' | 'price' | 'is_published'>>) =>
       request<AdminLibraryItem>(`/bibliotheque/admin/${id}/`, { method: 'PATCH', body: data }),
     remove: (id: number) => request(`/bibliotheque/admin/${id}/`, { method: 'DELETE' }),
+    setCover: (id: number, cover: string) =>
+      request<AdminLibraryItem>(`/bibliotheque/admin/${id}/couverture/`, { method: 'PUT', body: { cover } }),
+    removeCover: (id: number) => request<AdminLibraryItem>(`/bibliotheque/admin/${id}/couverture/`, { method: 'DELETE' }),
   },
 };
 

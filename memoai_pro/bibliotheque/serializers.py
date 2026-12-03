@@ -3,32 +3,41 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from modeles import services
+from .covers import cover_url
 from .models import LibraryItem, LibraryPurchase
 
 
 class LibraryItemSerializer(serializers.ModelSerializer):
     owned = serializers.SerializerMethodField()
+    cover_url = serializers.SerializerMethodField()
 
     class Meta:
         model = LibraryItem
         fields = ['id', 'title', 'description', 'price', 'currency', 'file_name', 'content_type', 'size',
-                  'chunk_count', 'owned', 'created_at']
+                  'chunk_count', 'owned', 'cover_url', 'created_at']
         read_only_fields = fields
 
     def get_owned(self, obj):
         return obj.id in self.context.get('owned_ids', set())
 
+    def get_cover_url(self, obj):
+        return cover_url(self.context.get('request'), obj)
+
 
 class AdminLibraryItemSerializer(serializers.ModelSerializer):
     sales = serializers.SerializerMethodField()
     revenue = serializers.SerializerMethodField()
+    cover_url = serializers.SerializerMethodField()
 
     class Meta:
         model = LibraryItem
         fields = ['id', 'title', 'description', 'price', 'currency', 'file_name', 'content_type', 'size',
-                  'chunk_count', 'is_ready', 'is_published', 'sales', 'revenue', 'created_at']
+                  'chunk_count', 'is_ready', 'is_published', 'sales', 'revenue', 'cover_url', 'created_at']
         read_only_fields = ['id', 'currency', 'file_name', 'content_type', 'size', 'chunk_count', 'is_ready',
-                            'sales', 'revenue', 'created_at']
+                            'sales', 'revenue', 'cover_url', 'created_at']
+
+    def get_cover_url(self, obj):
+        return cover_url(self.context.get('request'), obj)
 
     def validate_title(self, value):
         if not value.strip():

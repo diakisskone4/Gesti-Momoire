@@ -23,6 +23,10 @@ class LibraryItem(models.Model):
     sha256 = models.CharField(max_length=64, blank=True)  # calculée à la publication
     is_ready = models.BooleanField(default=False)  # tous les morceaux reçus et vérifiés
     is_published = models.BooleanField(default=False)  # visible des étudiants
+    # Couverture (image JPEG/PNG réduite) ; la version change à chaque nouvelle image (adresse non mise en cache).
+    cover = models.BinaryField(null=True, blank=True)
+    cover_type = models.CharField(max_length=20, blank=True)
+    cover_version = models.PositiveIntegerField(default=0)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
