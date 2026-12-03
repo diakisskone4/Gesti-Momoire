@@ -208,8 +208,12 @@ def bpay_webhook(request, secret):
     except ValueError:
         payload = request.POST.dict()
     ids = _identifiers(payload)
-    purchases = TemplatePurchase.objects.filter(provider=bpay.PROVIDER).exclude(status=TemplatePurchase.PAID)
-    for purchase in (purchases.filter(checkout_session_id__in=ids) | purchases.filter(transaction_reference__in=ids))[:5]:
+    from bibliotheque.models import LibraryPurchase  # achats de modèles et de la bibliothèque
+    found = []
+    for model in (TemplatePurchase, LibraryPurchase):
+        purchases = model.objects.filter(provider=bpay.PROVIDER).exclude(status=model.PAID)
+        found += list((purchases.filter(checkout_session_id__in=ids) | purchases.filter(transaction_reference__in=ids))[:5])
+    for purchase in found[:5]:
         try:
             services.refresh_purchase(purchase)
         except bpay.BPayError:

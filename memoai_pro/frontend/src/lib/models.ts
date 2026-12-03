@@ -248,3 +248,43 @@ export interface PaymentOptions {
   enabled: boolean;
   operators: { code: OperatorCode; label: string; hint: string }[];
 }
+
+/** Bibliothèque : document vendu aux étudiants (téléchargé par morceaux). */
+export interface LibraryItem {
+  id: number;
+  title: string;
+  description: string;
+  price: string;
+  currency: string;
+  file_name: string;
+  content_type: string;
+  size: number;
+  chunk_count: number;
+  owned: boolean;
+  created_at: string;
+}
+
+export interface AdminLibraryItem extends Omit<LibraryItem, 'owned'> {
+  is_ready: boolean;
+  is_published: boolean;
+  sales: number;
+  revenue: string;
+  chunk_size?: number;
+}
+
+export interface LibraryPurchase {
+  id: number;
+  item_id: number;
+  item_title: string;
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED';
+  amount: string;
+  currency: string;
+  amount_charged: string | null;
+  checkout_url: string;
+  provider: string;
+  operator: OperatorCode | '';
+  payer_phone: string;
+  failure_reason: string;
+  created_at: string;
+  paid_at: string | null;
+}

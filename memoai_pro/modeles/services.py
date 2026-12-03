@@ -43,7 +43,7 @@ def refresh_purchase(purchase):
 
 def mark_paid(purchase, transaction_id, reference, charged=None):
     with transaction.atomic():
-        locked = TemplatePurchase.objects.select_for_update().get(pk=purchase.pk)
+        locked = type(purchase).objects.select_for_update().get(pk=purchase.pk)  # modèle ou bibliothèque
         if locked.status == TemplatePurchase.PAID:
             purchase.refresh_from_db()
             return
@@ -54,16 +54,16 @@ def mark_paid(purchase, transaction_id, reference, charged=None):
         locked.paid_at = timezone.now()
         locked.save()
     purchase.refresh_from_db()
-    notify_buyer(purchase, f'Achat confirmé : modèle « {purchase.template.name} »',
-                 'Vous pouvez maintenant l\'appliquer à vos mémoires.')
+    notify_buyer(purchase, *purchase.paid_notification())
 
 
-def notify_buyer(purchase, verb, description):
+def notify_buyer(purchase, verb, description, target_type='template', target_id=None):
     try:
         from notifications.models import Notification
         with transaction.atomic():
-            Notification.objects.create(recipient=purchase.user, verb=verb[:100], target_type='template',
-                                        target_id=purchase.template_id, description=description)
+            Notification.objects.create(recipient=purchase.user, verb=verb[:100], target_type=target_type,
+                                        target_id=purchase.template_id if target_id is None else target_id,
+                                        description=description)
     except Exception:  # la notification ne doit jamais bloquer la confirmation du paiement
         logger.warning('Notification d\'achat non créée', exc_info=True)
 

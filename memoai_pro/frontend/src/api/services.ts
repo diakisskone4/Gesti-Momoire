@@ -1,7 +1,7 @@
 import { request } from './client';
 import type {
   AdminStats, AdminUser, AiTask, AppNotification, AuthResponse, Chapter, Collaborator, Comment, MemoirTemplate, Project,
-  ProjectInput, Reference, RegisterPayload, ShareLink, TemplatePurchase, User, OperatorCode, PaymentOptions
+  ProjectInput, Reference, RegisterPayload, ShareLink, TemplatePurchase, User, AdminLibraryItem, LibraryItem, LibraryPurchase, OperatorCode, PaymentOptions
 } from '../lib/models';
 import type { RoleCode } from '../lib/roles';
 
@@ -147,6 +147,41 @@ export const adminApi = {
     request<AdminUser>(`/users/admin/users/${id}/`, { method: 'PATCH', body: data }),
   deleteUser: (id: number) => request(`/users/admin/users/${id}/`, { method: 'DELETE' }),
 };
+
+export const libraryApi = {
+  list: () => request<LibraryItem[]>('/bibliotheque/'),
+  buy: (id: number, data: { operator: OperatorCode; phone: string }) =>
+    request<LibraryPurchase>(`/bibliotheque/${id}/acheter/`, { method: 'POST', body: data }),
+  purchases: () => request<LibraryPurchase[]>('/bibliotheque/achats/'),
+  verify: (purchaseId: number) => request<LibraryPurchase>(`/bibliotheque/achats/${purchaseId}/verifier/`, { method: 'POST', body: {} }),
+  /** Télécharge le document morceau par morceau (2 Mo chacun) et le rassemble. */
+  download: (item: Pick<LibraryItem, 'id' | 'content_type'>, base = '/bibliotheque', onProgress?: (done: number, total: number) => void) =>
+    downloadChunks(`${base}/${item.id}/morceaux`, item.content_type, onProgress),
+  admin: {
+    list: () => request<AdminLibraryItem[]>('/bibliotheque/admin/'),
+    create: (data: { title: string; description: string; price: string; file_name: string; size: number }) =>
+      request<AdminLibraryItem>('/bibliotheque/admin/', { method: 'POST', body: data }),
+    sendChunk: (id: number, index: number, data: string) =>
+      request(`/bibliotheque/admin/${id}/morceaux/${index}/`, { method: 'PUT', body: { data } }),
+    finish: (id: number, publish: boolean) =>
+      request<AdminLibraryItem>(`/bibliotheque/admin/${id}/terminer/`, { method: 'POST', body: { publish } }),
+    update: (id: number, data: Partial<Pick<AdminLibraryItem, 'title' | 'description' | 'price' | 'is_published'>>) =>
+      request<AdminLibraryItem>(`/bibliotheque/admin/${id}/`, { method: 'PATCH', body: data }),
+    remove: (id: number) => request(`/bibliotheque/admin/${id}/`, { method: 'DELETE' }),
+  },
+};
+
+async function downloadChunks(base: string, type: string, onProgress?: (done: number, total: number) => void): Promise<Blob> {
+  const parts: ArrayBuffer[] = [];
+  let total = 1;
+  for (let n = 0; n < total; n += 1) {
+    const res = await request<Response>(`${base}/${n}/`, { raw: true });
+    total = Number(res.headers.get('X-Chunk-Count') ?? '1') || 1;
+    parts.push(await res.arrayBuffer());
+    onProgress?.(n + 1, total);
+  }
+  return new Blob(parts, { type });
+}
 
 export const modelesApi = {
   list: () => request<MemoirTemplate[]>('/modeles/'),

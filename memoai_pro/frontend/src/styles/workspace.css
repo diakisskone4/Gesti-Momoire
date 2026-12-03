@@ -121,3 +121,13 @@
 .mm-message strong { display: block; margin-top: 4px; color: var(--text-primary); }
 .mm-device { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; }
 .mm-token { display: block; padding: 12px; margin-bottom: 10px; border: 1px dashed var(--border-color); border-radius: var(--radius); overflow-wrap: anywhere; user-select: all; }
+
+/* Bibliothèque */
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 18px; }
+.lib-card { display: flex; flex-direction: column; gap: 8px; padding: 18px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-card, var(--bg-secondary)); }
+.lib-card h3 { margin: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.lib-card .theme { margin: 0; }
+.lib-card .tpl-footer { margin-top: auto; }
+.lib-type { display: inline-flex; align-items: center; gap: 8px; color: var(--primary, #0f766e); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.lib-form { display: grid; gap: 4px; max-width: 640px; }
+.lib-form .btn { justify-self: start; }

@@ -92,6 +92,10 @@ class TemplatePurchase(models.Model):
     def __str__(self):
         return f'{self.user} — {self.template} ({self.status})'
 
+    def paid_notification(self):
+        return (f'Achat confirmé : modèle « {self.template.name} »', "Vous pouvez maintenant l'appliquer à vos mémoires.",
+                'template', self.template_id)
+
     @classmethod
     def valid(cls):
         """Achats payés qui donnent droit au modèle (jamais les paiements simulés)."""

@@ -16,6 +16,7 @@ const EditorPage = lazy(() => import('./pages/editor/EditorPage'));
 const SupervisionPage = lazy(() => import('./pages/staff/SupervisionPage'));
 const AdminPage = lazy(() => import('./pages/staff/AdminPage'));
 const TrashPage = lazy(() => import('./pages/student/TrashPage'));
+const LibraryPage = lazy(() => import('./pages/student/LibraryPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
@@ -66,6 +67,7 @@ export default function App() {
         <Route path="/modeles" element={<RequireAuth roles={['STUDENT']}><TemplatesPage /></RequireAuth>} />
         <Route path="/assistant" element={<RequireAuth roles={['STUDENT']}><AssistantPage /></RequireAuth>} />
         <Route path="/corbeille" element={<RequireAuth roles={['STUDENT']}><TrashPage /></RequireAuth>} />
+        <Route path="/bibliotheque" element={<RequireAuth roles={['STUDENT']}><LibraryPage /></RequireAuth>} />
 
         {/* Encadreur / co-encadreur, jury, administrateur */}
         <Route path="/supervision" element={

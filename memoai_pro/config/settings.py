@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     'notifications',
     'admin_dashboard',
     'modeles',
+    'bibliotheque',
     'drf_yasg',
 ]
 
@@ -223,7 +224,7 @@ CORS_ALLOWED_ORIGINS = sorted({
     *env_list('CORS_EXTRA_ORIGINS'),
 })
 # Nom du fichier exporté lisible par le frontend (téléchargements).
-CORS_EXPOSE_HEADERS = ['Content-Disposition']
+CORS_EXPOSE_HEADERS = ['Content-Disposition', 'X-Chunk-Count']
 # Déploiements de prévisualisation Vercel du frontend (ex. https://memoai-git-xxx.vercel.app).
 CORS_ALLOWED_ORIGIN_REGEXES = env_list('CORS_ALLOWED_ORIGIN_REGEXES')
 

@@ -229,7 +229,9 @@ class TocNotWrittenByAITests(APITestCase):
         user = make_user('toc@test.com', 'STUDENT')
         self.client.force_authenticate(user)
         project = Project.objects.create(user=user, title='T', theme='T', desired_pages=40)
-        project.template = MemoirTemplate.objects.get(slug='licence-classique')  # modèle gratuit
+        template = MemoirTemplate.objects.get(slug='licence-classique')
+        MemoirTemplate.objects.filter(pk=template.pk).update(price=0)  # modèle gratuit (accessible sans achat)
+        project.template = template
         project.save()
         sommaire = Chapter.objects.create(project=project, title='Sommaire', type='preliminary', order=1)
         with override_settings(AI_PROVIDER='openrouter', OPENAI_API_KEY='k'),                 mock.patch('ai.services._openrouter_client') as client:

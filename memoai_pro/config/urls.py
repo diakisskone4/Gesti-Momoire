@@ -29,6 +29,7 @@ urlpatterns = [
     path('payments/', include('payments.urls')),
     path('dashboard/', include('admin_dashboard.urls')),
     path('modeles/', include('modeles.urls')),
+    path('bibliotheque/', include('bibliotheque.urls')),
 ]
 
 # Documentation de l'API : désactivée en production (elle donnerait la carte complète de l'API).

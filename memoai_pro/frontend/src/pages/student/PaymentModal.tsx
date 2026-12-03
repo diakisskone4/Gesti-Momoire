@@ -4,24 +4,32 @@ import { describeError } from '../../api/client';
 import { modelesApi } from '../../api/services';
 import Modal from '../../components/Modal';
 import { formatPrice } from '../../lib/format';
-import type { OperatorCode, PaymentOptions, TemplatePurchase } from '../../lib/models';
+import type { LibraryPurchase, OperatorCode, PaymentOptions, TemplatePurchase } from '../../lib/models';
+
+type Purchase = TemplatePurchase | LibraryPurchase;
 
 interface Props {
-  /** Modèle à acheter (nouveau paiement) ou achat en cours à suivre. */
-  target: { slug: string; name: string; price: string; currency: string } | TemplatePurchase;
+  /** Article à acheter (nouveau paiement) ou achat en cours à suivre. */
+  target: { slug: string; name: string; price: string; currency: string } | Purchase;
   options: PaymentOptions;
   onClose: () => void;
   /** Appelé quand l'achat change d'état (payé, échoué...). */
-  onUpdate: (purchase: TemplatePurchase) => void;
+  onUpdate: (purchase: Purchase) => void;
+  /** Bibliothèque : lancement et vérification du paiement (par défaut : modèles de mémoire). */
+  start?: (data: { operator: OperatorCode; phone: string }) => Promise<Purchase>;
+  verify?: (id: number) => Promise<Purchase>;
+  kind?: 'modèle' | 'document';
 }
+
+const nameOf = (p: Purchase) => ('template_name' in p ? p.template_name : p.item_title);
 
 const POLL_MS = 5000;
 const POLL_MAX = 48; // environ 4 minutes de suivi automatique
 
 /** Paiement B-Pay : choix de l'opérateur et du numéro, puis validation sur le téléphone (ou page Wave). */
-export default function PaymentModal({ target, options, onClose, onUpdate }: Props) {
+export default function PaymentModal({ target, options, onClose, onUpdate, start, verify, kind = 'modèle' }: Props) {
   const initial = 'status' in target ? target : null;
-  const [purchase, setPurchase] = useState<TemplatePurchase | null>(initial);
+  const [purchase, setPurchase] = useState<Purchase | null>(initial);
   const [operator, setOperator] = useState<OperatorCode | ''>(initial?.operator ?? '');
   const [phone, setPhone] = useState(initial?.payer_phone ?? '');
   const [busy, setBusy] = useState(false);
@@ -30,7 +38,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
   const update = useRef(onUpdate);
   update.current = onUpdate;
 
-  const name = initial ? initial.template_name : (target as { name: string }).name;
+  const name = initial ? nameOf(initial) : (target as { name: string }).name;
   const amount = formatPrice(initial ? initial.amount : (target as { price: string }).price,
                              initial ? initial.currency : (target as { currency: string }).currency);
   const waiting = purchase?.status === 'PENDING' && polls < POLL_MAX;
@@ -40,7 +48,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
     if (!purchase || !waiting) return;
     const timer = window.setTimeout(async () => {
       try {
-        const updated = await modelesApi.verify(purchase.id);
+        const updated = await (verify ?? modelesApi.verify)(purchase.id);
         setPurchase(updated);
         if (updated.status !== 'PENDING') update.current(updated);
       } catch {
@@ -49,7 +57,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
       setPolls(n => n + 1);
     }, POLL_MS);
     return () => window.clearTimeout(timer);
-  }, [purchase, waiting, polls]);
+  }, [purchase, waiting, polls, verify]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -57,10 +65,12 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
     setBusy(true);
     setError('');
     try {
-      const created = await modelesApi.purchase(initial ? initial.template_slug : (target as { slug: string }).slug,
-                                                { operator, phone });
+      const created = start
+        ? await start({ operator, phone })
+        : await modelesApi.purchase(initial && 'template_slug' in initial ? initial.template_slug : (target as { slug: string }).slug,
+                                    { operator, phone });
       if (created.status === 'PENDING' && created.checkout_url) {
-        window.location.assign(created.checkout_url); // Wave : page de paiement, retour sur /modeles?achat=
+        window.location.assign(created.checkout_url); // Wave : page de paiement, retour sur le site (?achat=)
         return;
       }
       setPolls(0);
@@ -78,7 +88,8 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
   if (purchase?.status === 'PAID') {
     return (
       <Modal title="Paiement confirmé" onClose={onClose} footer={<button className="btn-primary" onClick={onClose}>Continuer</button>}>
-        <div className="alert success">« {name} » est à vous. Cliquez sur « Utiliser ce modèle ».</div>
+        <div className="alert success">« {name} » est à vous. {kind === 'document'
+          ? 'Cliquez sur « Télécharger » pour l’enregistrer.' : 'Cliquez sur « Utiliser ce modèle ».'}</div>
       </Modal>
     );
   }
@@ -118,7 +129,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate }: Pro
       </button>
     </>}>
       <form id="pay-form" onSubmit={submit}>
-        <p className="muted" style={{ marginTop: 0 }}>Modèle « {name} »</p>
+        <p className="muted" style={{ marginTop: 0 }}>{kind === 'document' ? 'Document' : 'Modèle'} « {name} »</p>
         <div className="mm-operators" role="radiogroup" aria-label="Opérateur">
           {options.operators.map(o => (
             <button key={o.code} type="button" role="radio" aria-checked={operator === o.code}

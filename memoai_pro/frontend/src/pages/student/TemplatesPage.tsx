@@ -235,7 +235,7 @@ export default function TemplatesPage() {
       )}
       {paying && options && (
         <PaymentModal key={'id' in paying ? paying.id : paying.slug} target={paying} options={options}
-                      onClose={() => { setPaying(null); load(); }} onUpdate={paymentUpdated} />
+                      onClose={() => { setPaying(null); load(); }} onUpdate={p => paymentUpdated(p as TemplatePurchase)} />
       )}
       {applyTo && (
         <ApplyModal template={applyTo} onClose={() => setApplyTo(null)}
