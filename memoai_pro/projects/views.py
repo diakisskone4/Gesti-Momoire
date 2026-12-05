@@ -72,6 +72,8 @@ class ProjectViewSet(viewsets.ModelViewSet):
 
         scope = self.request.query_params.get('scope')
         if scope == 'mine':
+            from .announcements import apply_scheduled_deletions
+            apply_scheduled_deletions(user)  # brouillons arrivés à échéance → corbeille
             qs = qs.filter(user=user)
             if self.request.query_params.get('archived') != '1':
                 qs = qs.exclude(status='ARCHIVED')
@@ -281,6 +283,13 @@ class ProjectViewSet(viewsets.ModelViewSet):
         return response
 
 
+def mark_worked_on(project):
+    """L'auteur écrit : un brouillon passe « En cours de rédaction » et n'est plus menacé d'effacement."""
+    if project.status == 'DRAFT' or project.deletion_due_at:
+        Project.objects.filter(pk=project.pk).update(
+            status='IN_PROGRESS' if project.status == 'DRAFT' else project.status, deletion_due_at=None)
+
+
 class ChapterViewSet(viewsets.ModelViewSet):
     """Lecture : l'auteur, ses encadreurs et son jury. Écriture : l'auteur seul."""
     serializer_class = ChapterSerializer
@@ -310,11 +319,13 @@ class ChapterViewSet(viewsets.ModelViewSet):
         if parent and parent.project_id != project.id:
             raise ValidationError({'parent': 'Le chapitre parent appartient à un autre mémoire.'})
         serializer.save(project=project)
+        mark_worked_on(project)
 
     def perform_update(self, serializer):
         self._require_owner(serializer.instance)
         if 'content' in serializer.validated_data and serializer.validated_data['content'] != serializer.instance.content:
             serializer.save(version=serializer.instance.version + 1)
+            mark_worked_on(serializer.instance.project)
         else:
             serializer.save()
 

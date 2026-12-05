@@ -8,6 +8,7 @@ import { formatDate, formatNumber } from '../../lib/format';
 import type { AdminStats, AdminUser } from '../../lib/models';
 import { LEVEL_LABELS, PROJECT_STATUS_LABELS, ROLES, type RoleCode } from '../../lib/roles';
 import AdminLibrary from './AdminLibrary';
+import AdminProjects from './AdminProjects';
 import '../../styles/workspace.css';
 
 const STATUS_KEYS = ['DRAFT', 'IN_PROGRESS', 'REVIEW', 'VALIDATED', 'ARCHIVED'];
@@ -134,6 +135,8 @@ export default function AdminPage() {
               </div>
             </>
           )}
+
+          <AdminProjects onChanged={loadStats} />
 
           <AdminLibrary />
 

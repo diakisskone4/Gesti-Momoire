@@ -5,6 +5,7 @@ import { describeError } from '../../api/client';
 import { projectsApi } from '../../api/services';
 import Layout from '../../components/Layout';
 import { useToast } from '../../context/ToastContext';
+import { formatDateTime } from '../../lib/format';
 import type { Project } from '../../lib/models';
 import { LEVEL_LABELS, PROJECT_STATUS_LABELS } from '../../lib/roles';
 import { STATUS_CLASS } from './DashboardPage';
@@ -127,6 +128,10 @@ export default function ProjectsPage() {
                       <span className="meta-item">{p.supervisor_detail.academic_title} {p.supervisor_detail.full_name}</span>
                     ) : !p.co_supervisor_detail && (
                       <span className="meta-item muted">Aucun encadreur rattaché</span>
+                    )}
+                    {p.deletion_due_at && (
+                      <div className="review-note due-note" role="alert"><strong>Ce brouillon sera effacé le {formatDateTime(p.deletion_due_at)}.</strong>{' '}
+                        Pour le garder, continuez sa rédaction avant cette date.</div>
                     )}
                     {p.review_comment && p.status === 'IN_PROGRESS' && (
                       <div className="review-note"><strong>Corrections demandées :</strong> {p.review_comment}</div>

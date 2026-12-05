@@ -1,7 +1,7 @@
 import { request } from './client';
 import type {
   AdminStats, AdminUser, AiTask, AppNotification, AuthResponse, Chapter, Collaborator, Comment, MemoirTemplate, Project,
-  ProjectInput, Reference, RegisterPayload, ShareLink, TemplatePurchase, User, AdminLibraryItem, LibraryItem, LibraryPurchase, OperatorCode, PaymentOptions
+  ProjectInput, Reference, RegisterPayload, ShareLink, TemplatePurchase, User, AdminLibraryItem, AdminProject, AnnouncementAction, LibraryItem, LibraryPurchase, OperatorCode, PaymentOptions
 } from '../lib/models';
 import type { RoleCode } from '../lib/roles';
 
@@ -146,6 +146,13 @@ export const adminApi = {
   updateUser: (id: number, data: Partial<AdminUser>) =>
     request<AdminUser>(`/users/admin/users/${id}/`, { method: 'PATCH', body: data }),
   deleteUser: (id: number) => request(`/users/admin/users/${id}/`, { method: 'DELETE' }),
+};
+
+export const adminProjectsApi = {
+  list: (filters: { status?: string; search?: string }) => request<AdminProject[]>('/projects/admin/memoires/', { params: filters }),
+  announce: (action: AnnouncementAction, projectIds: number[], message = '') =>
+    request<{ done: number[]; skipped: number[] }>('/projects/admin/memoires/annonce/', {
+      method: 'POST', body: { action, project_ids: projectIds, message } }),
 };
 
 export const libraryApi = {

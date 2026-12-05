@@ -1,6 +1,12 @@
 package com.memoai.pro;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.pm.PackageManager;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -272,11 +278,66 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Badge de l'icône : Android l'affiche à partir d'une notification discrète (« N non lues »). */
+        @JavascriptInterface
+        public void setBadge(int count) {
+            runOnUiThread(() -> {
+                String current = web.getUrl();
+                if (current == null || !HOST.equals(Uri.parse(current).getHost())) {
+                    return;
+                }
+                showBadge(Math.max(0, Math.min(count, 999)));
+            });
+        }
+
         /** Bouton « Réessayer » de l'écran hors connexion. */
         @JavascriptInterface
         public void retry() {
             runOnUiThread(() -> web.loadUrl(lastUrl));
         }
+    }
+
+    private static final String BADGE_CHANNEL = "non-lues";
+    private static final int BADGE_ID = 1;
+    private int shownBadge = -1;
+
+    private void showBadge(int count) {
+        if (count == shownBadge) {
+            return;
+        }
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (count == 0) {
+            manager.cancel(BADGE_ID);
+            shownBadge = 0;
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 42);
+            return;  // le badge s'affichera au prochain compte, une fois l'autorisation donnée
+        }
+        Notification.Builder builder;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(BADGE_CHANNEL, "Notifications non lues",
+                    NotificationManager.IMPORTANCE_LOW);
+            channel.setShowBadge(true);
+            manager.createNotificationChannel(channel);
+            builder = new Notification.Builder(this, BADGE_CHANNEL).setBadgeIconType(Notification.BADGE_ICON_SMALL);
+        } else {
+            builder = new Notification.Builder(this);
+        }
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent tap = PendingIntent.getActivity(this, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        builder.setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("MemoAI")
+                .setContentText(count == 1 ? "1 notification non lue" : count + " notifications non lues")
+                .setNumber(count)
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true)
+                .setContentIntent(tap);
+        manager.notify(BADGE_ID, builder.build());
+        shownBadge = count;
     }
 
     private static String safeName(String name) {

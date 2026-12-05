@@ -81,6 +81,8 @@ class Project(models.Model):
     
     export_allowed = models.BooleanField(default=True)
     deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)  # dans la corbeille
+    # Brouillon que l'administration a annoncé effacer : il part dans la corbeille à cette date (announcements.py).
+    deletion_due_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     objects = ActiveManager()
     all_objects = models.Manager()  # y compris la corbeille

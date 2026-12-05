@@ -36,6 +36,7 @@ class ProjectSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'user', 'created_at', 'updated_at', 'export_allowed', 'status',
             'archived_at', 'status_before_archive', 'submitted_at', 'validated_at', 'review_comment',
+            'deletion_due_at',  # fixé par l'administration (annonce d'effacement)
             'template',  # attribué uniquement via /modeles/<slug>/apply/ (modèle payant)
         ]
 

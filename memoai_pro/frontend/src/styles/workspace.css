@@ -162,3 +162,8 @@
   .book-cover-drawn strong { font-size: 13px; }
   .book-cover-brand { font-size: 8px; bottom: 8px; }
 }
+
+/* Administration des mémoires */
+.announce-panel { display: grid; gap: 10px; border-color: var(--primary, #0f766e); }
+.row-selected td { background: var(--primary-soft, rgba(15, 118, 110, .08)); }
+.due-badge { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #b45309; }

@@ -1,5 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+
+from .announcements import AdminProjectViewSet
 from .images import ProjectImageUploadView, ProjectImageView
 from .trash import TrashDeleteView, TrashEmptyView, TrashRestoreView, TrashView
 from .views import ProjectViewSet, ChapterViewSet, FolderViewSet, ReferenceViewSet
@@ -9,6 +11,7 @@ router.register(r'projects', ProjectViewSet, basename='project')
 router.register(r'chapters', ChapterViewSet, basename='chapter')
 router.register(r'folders', FolderViewSet, basename='folder')
 router.register(r'references', ReferenceViewSet, basename='reference')
+router.register(r'admin/memoires', AdminProjectViewSet, basename='admin-project')
 
 urlpatterns = [
     path('images/', ProjectImageUploadView.as_view(), name='project-image-upload'),

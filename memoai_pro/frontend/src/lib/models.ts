@@ -92,6 +92,8 @@ export interface Project {
   archived_at?: string | null;
   submitted_at?: string | null;
   validated_at?: string | null;
+  /** Brouillon que l'administration va effacer à cette date (corbeille). */
+  deletion_due_at?: string | null;
   review_comment?: string;
   export_allowed?: boolean;
   chapters: Chapter[];
@@ -290,3 +292,24 @@ export interface LibraryPurchase {
   created_at: string;
   paid_at: string | null;
 }
+
+/** Administration : mémoire d'un utilisateur. */
+export interface AdminProject {
+  id: number;
+  title: string;
+  theme: string | null;
+  level: string;
+  university: string | null;
+  status: string;
+  status_label: string;
+  author_name: string;
+  author_email: string;
+  chapters_count: number;
+  created_at: string;
+  updated_at: string;
+  submitted_at: string | null;
+  validated_at: string | null;
+  deletion_due_at: string | null;
+}
+
+export type AnnouncementAction = 'validation' | 'effacement' | 'annuler_effacement';

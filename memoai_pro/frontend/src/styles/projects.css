@@ -412,3 +412,7 @@
 
 /* Sans loupe : le texte de recherche commence au bord. */
 .scope-projects .search-input { padding-left: 16px; }
+
+/* Brouillon que l'administration va effacer */
+.scope-projects .due-note { background: rgba(245, 158, 11, .14); color: #92400e; border: 1px solid rgba(245, 158, 11, .35); }
+.dark-theme .scope-projects .due-note { color: #fcd34d; }

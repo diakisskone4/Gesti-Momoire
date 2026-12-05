@@ -10,6 +10,20 @@ import { timeAgo } from '../lib/format';
 const POLL_MS = 30000;
 
 /** Nombre de notifications non lues, actualisé toutes les 30 secondes. */
+/** Badge de l'application : icône du site installé (API Badging), application Android et titre de l'onglet. */
+export function showAppBadge(count: number): void {
+  const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+  try {
+    if (count > 0) nav.setAppBadge?.(count)?.catch(() => undefined);
+    else nav.clearAppBadge?.()?.catch(() => undefined);
+  } catch { /* non pris en charge */ }
+  try {
+    (window as Window & { MemoAIAndroid?: { setBadge?: (n: number) => void } }).MemoAIAndroid?.setBadge?.(count);
+  } catch { /* ancienne version de l'application Android */ }
+  const base = document.title.replace(/^\(\d+\+?\)\s*/, '');
+  document.title = count > 0 ? `(${count > 99 ? '99+' : count}) ${base}` : base;
+}
+
 export function useUnreadCount() {
   const [count, setCount] = useState(0);
   const refresh = useCallback(() => {
@@ -22,6 +36,7 @@ export function useUnreadCount() {
     }, POLL_MS);
     return () => clearInterval(timer);
   }, [refresh]);
+  useEffect(() => { showAppBadge(count); }, [count]);
   return { count, refresh };
 }
 
