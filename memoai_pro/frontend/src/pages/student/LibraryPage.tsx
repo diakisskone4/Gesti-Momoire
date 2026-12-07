@@ -4,6 +4,7 @@ import { Download, FileText } from 'lucide-react';
 
 import { describeError } from '../../api/client';
 import { libraryApi, modelesApi } from '../../api/services';
+import { FeedMore, useFeed } from '../../components/Feed';
 import Layout from '../../components/Layout';
 import { useToast } from '../../context/ToastContext';
 import { downloadBlob, formatPrice } from '../../lib/format';
@@ -100,6 +101,8 @@ export default function LibraryPage() {
     }
   };
 
+  const feed = useFeed(items);
+
   const itemId = paying ? ('itemId' in paying ? paying.itemId : paying.item_id) : 0;
 
   return (
@@ -118,10 +121,11 @@ export default function LibraryPage() {
           {items === null && !error && <div className="state">Chargement de la bibliothèque…</div>}
           {items?.length === 0 && <div className="empty"><strong>La bibliothèque est vide pour le moment</strong>De nouveaux documents arrivent bientôt.</div>}
 
-          <div className="lib-grid">
-            {items?.map(item => (
+          <div className="lib-grid feed">
+            {feed.shown.map(item => (
               <article key={item.id} className="lib-card">
                 <BookCover item={item} />
+                <div className="lib-body">
                 <div className="lib-type"><FileText size={16} aria-hidden="true" /><span>{KIND[item.content_type] ?? 'Fichier'}</span></div>
                 <h3>{item.title}</h3>
                 {item.description && <p className="theme">{item.description}</p>}
@@ -134,9 +138,11 @@ export default function LibraryPage() {
                       </button>
                     : <button className="btn primary" onClick={() => buy(item)}>Acheter</button>}
                 </div>
+                </div>
               </article>
             ))}
           </div>
+          <FeedMore shown={feed.shown.length} total={feed.total} hasMore={feed.hasMore} onMore={feed.more} noun="documents" />
 
           <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.6 }}>
             Paiement sécurisé par Orange Money, Moov Money ou Wave. Le document est disponible dès la confirmation du paiement.

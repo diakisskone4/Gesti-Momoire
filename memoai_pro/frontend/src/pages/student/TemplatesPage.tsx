@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { describeError } from '../../api/client';
 import { modelesApi, projectsApi } from '../../api/services';
 import CoverFrame from '../../components/CoverFrame';
+import { FeedMore, useFeed } from '../../components/Feed';
 import Layout from '../../components/Layout';
 import Modal from '../../components/Modal';
 import { useToast } from '../../context/ToastContext';
@@ -49,9 +50,7 @@ export default function TemplatesPage() {
       const [list, mine] = await Promise.all([modelesApi.list(), modelesApi.purchases()]);
       setTemplates(list);
       setPurchases(mine);
-      list.forEach(t => {
-        modelesApi.cover(t.slug).then(r => setCovers(c => ({ ...c, [t.slug]: r.html }))).catch(() => undefined);
-      });
+      setCovers({});
     } catch (err) {
       setError(describeError(err, 'Impossible de charger les modèles.'));
     }
@@ -124,6 +123,19 @@ export default function TemplatesPage() {
     }
   };
 
+  // Fil vertical : 6 modèles à la fois ; seules les pages de garde affichées sont chargées.
+  const feed = useFeed(visible);
+  const requested = useRef(new Set<string>());
+  useEffect(() => {
+    feed.shown.forEach(t => {
+      if (requested.current.has(t.slug)) return;
+      requested.current.add(t.slug);
+      modelesApi.cover(t.slug).then(r => setCovers(c => ({ ...c, [t.slug]: r.html })))
+        .catch(() => requested.current.delete(t.slug));
+    });
+  }, [feed.shown]);
+  useEffect(() => { requested.current.clear(); }, [templates]);
+
   const ownedCount = templates?.filter(t => t.owned && !t.is_free).length ?? 0;
   const paidSample = templates?.find(t => !t.is_free);
 
@@ -168,8 +180,8 @@ export default function TemplatesPage() {
             <div className="empty"><strong>Aucun modèle ici</strong>{filter === 'OWNED' ? "Vous n'avez encore acheté aucun modèle." : ''}</div>
           )}
 
-          <div className="tpl-grid">
-            {visible.map(t => (
+          <div className="tpl-grid feed">
+            {feed.shown.map(t => (
               <article key={t.slug} className="tpl-card" style={{ '--tpl-accent': t.accent_color } as React.CSSProperties}>
                 <button type="button" className="tpl-cover" onClick={() => setDetail(t)} aria-label={`Voir le modèle ${t.name}`}>
                   <CoverFrame html={covers[t.slug] ?? null} title={`Page de garde ${t.name}`} />
@@ -199,6 +211,7 @@ export default function TemplatesPage() {
               </article>
             ))}
           </div>
+          <FeedMore shown={feed.shown.length} total={feed.total} hasMore={feed.hasMore} onMore={feed.more} noun="modèles" />
 
           <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.6 }}>
             Paiement sécurisé par Orange Money, Moov Money ou Wave. Le modèle est débloqué dès la confirmation du paiement.
