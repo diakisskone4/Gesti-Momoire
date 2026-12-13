@@ -147,3 +147,52 @@
 .scope-auth .back-link{display:inline-block;margin-top:18px;font-size:13.5px;font-weight:700;color:var(--teal);text-decoration:none}
 .scope-auth .back-link:hover{text-decoration:underline}
 .scope-auth .hint{font-size:12px;color:var(--muted);margin:-6px 0 14px}
+
+/* ---------- Mobile : en-tête vert + carte de formulaire (style application) ---------- */
+.scope-auth .mobile-hero{display:none}
+@media(max-width:900px){
+  .scope-auth{--green:#16a34a;--green-dark:#0b5d1e;--green-soft:#eaf7ee}
+  .scope-auth .form-side{padding:0;align-items:stretch;min-height:100dvh;
+    background:radial-gradient(120% 80% at 80% 0,#3fcf4f 0,#16a34a 38%,#0b5d1e 100%)}
+  .scope-auth .mobile-brand{display:none}
+  .scope-auth .mobile-hero{display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;text-align:center;
+    padding:calc(30px + var(--safe-top, 0px)) 20px 54px}
+  .scope-auth .mobile-hero-logo{display:block;border-radius:26px;background:#fff;padding:6px;
+    box-shadow:0 14px 34px #0005,0 0 0 6px #ffffff26}
+  .scope-auth .mobile-hero-logo .memoai-logo{display:block;border-radius:20px}
+  .scope-auth .mobile-hero-name{margin-top:8px;font-size:22px;font-weight:700;letter-spacing:-.4px}
+  .scope-auth .mobile-hero-name b{font-weight:900;color:#d9ffd9}
+  .scope-auth .mobile-hero-pill{padding:5px 12px;border-radius:30px;background:#ffffff22;border:1px solid #ffffff33;
+    font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700}
+
+  .scope-auth .form-box,.scope-auth .form-box.wide{flex:1;width:100%;max-width:none;box-sizing:border-box;margin-top:-26px;
+    background:#fff;border-radius:32px 32px 0 0;box-shadow:0 -10px 30px #0000001f;
+    padding:26px calc(22px + var(--safe-right, 0px)) calc(36px + var(--safe-bottom, 0px)) calc(22px + var(--safe-left, 0px))}
+  .scope-auth .form-box>*{max-width:520px;margin-left:auto;margin-right:auto}
+  .scope-auth .form-box>form{max-width:520px}
+
+  .scope-auth .tabs{border-radius:999px;background:#f1f5f2;border:0;padding:5px;margin-bottom:24px}
+  .scope-auth .tabs a{border-radius:999px}
+  .scope-auth .tabs a.active{color:var(--green-dark);box-shadow:0 2px 10px #0b5d1e1f}
+
+  .scope-auth .eyebrow{color:var(--green)}
+  .scope-auth .form-box h2{font-size:28px;margin-top:6px}
+  .scope-auth .sub{margin-bottom:22px}
+
+  .scope-auth .field{color:#3d4a43;font-size:12.5px}
+  .scope-auth .field input,.scope-auth .field select{height:54px;border-radius:16px;border:1.5px solid transparent;
+    background:#f3f6f4;padding:0 18px;font-size:15px}
+  .scope-auth .field input:hover,.scope-auth .field select:hover{border-color:#dfe9e2}
+  .scope-auth .field input:focus,.scope-auth .field select:focus{border-color:var(--green);background:#fff;box-shadow:0 0 0 4px #16a34a1f}
+  .scope-auth .toggle-pw{bottom:9px;color:var(--green-dark);border-radius:999px}
+  .scope-auth .toggle-pw:hover{background:var(--green-soft)}
+  .scope-auth .forgot-link,.scope-auth .back-link,.scope-auth .req{color:var(--green-dark)}
+  .scope-auth fieldset.group{border-radius:20px;border-color:#e7efe9;background:#fbfdfb}
+  .scope-auth fieldset.group legend{color:var(--green-dark)}
+  .scope-auth .role-chip{background:var(--green-soft);border-color:#16a34a26;border-radius:16px}
+
+  .scope-auth .primary{height:56px;border-radius:999px;margin-top:10px;font-size:16px;
+    background:linear-gradient(135deg,#22b14c,#0b7a2a);box-shadow:0 12px 26px #16a34a47}
+  .scope-auth .primary:hover:not(:disabled){background:linear-gradient(135deg,#1fa346,#0a6b25);box-shadow:0 14px 30px #16a34a52}
+  .scope-auth .error,.scope-auth .success{border-radius:16px}
+}

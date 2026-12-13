@@ -125,6 +125,14 @@ export default function AuthShell({ role, home, wide, title, highlight, quote, c
             <Logo size={38} className="brand-mark" />
             <span className="brand-name">MemoAI <b>Pro</b></span>
           </Link>
+          {/* En-tête de l'application mobile : logo, nom et espace courant. */}
+          <header className="mobile-hero">
+            <Link className="mobile-hero-logo" to={home} aria-label="MemoAI Pro">
+              <Logo size={88} />
+            </Link>
+            <strong className="mobile-hero-name">MemoAI <b>Pro</b></strong>
+            <span className="mobile-hero-pill">{copy.pill}</span>
+          </header>
           <div className={`form-box${wide ? ' wide' : ''}`}>{children}</div>
         </main>
       </div>
