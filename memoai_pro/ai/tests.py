@@ -288,6 +288,28 @@ class GenerationAccessTests(APITestCase):
         self.assertEqual(res.status_code, 402)
         self.create.assert_not_called()
 
+    def test_plan_is_built_from_the_theme(self):
+        """Le plan généré part du thème : les titres du modèle ne servent qu'à l'organisation."""
+        from projects.models import Chapter
+        self.project.theme = "Impact du mobile money sur l'épargne des commerçantes de Bamako"
+        self.project.save()
+        self.buy_and_apply()
+        self.create.return_value = fake_chat_completion(json.dumps({
+            'title': 'Mobile money et épargne', 'introduction': 'Intro', 'conclusion': 'Conclusion',
+            'chapters': [{'title': "Le mobile money dans l'économie des commerçantes de Bamako", 'sections': [
+                {'title': "L'épargne informelle des commerçantes", 'subsections': ['Les tontines']}]}],
+            'figures': [], 'tables': [], 'references': [], 'annexes': [], 'glossary': [],
+        }))
+        res = self.client.post('/ai/generate-plan/', {'project_id': self.project.id})
+        self.assertEqual(res.status_code, 200, res.data)
+        prompt = self.create.call_args.kwargs['messages'][1]['content']
+        self.assertIn("<theme>Impact du mobile money sur l'épargne des commerçantes de Bamako</theme>", prompt)
+        self.assertIn('ne recopiez jamais ses titres', prompt)
+        self.assertIn('Revue de la littérature', prompt)  # structure du modèle transmise comme guide
+        titles = list(Chapter.objects.filter(project=self.project, parent=None, type='chapter')
+                      .values_list('title', flat=True))
+        self.assertEqual(titles, ["Le mobile money dans l'économie des commerçantes de Bamako"])
+
     def test_content_requires_paid_template(self):
         from projects.models import Chapter
         chapter = Chapter.objects.create(project=self.project, title='Chapitre 1')

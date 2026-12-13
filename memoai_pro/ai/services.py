@@ -433,25 +433,38 @@ class AIService:
     @staticmethod
     def generate_plan(theme, context='', guide=''):
         """Plan complet du mémoire (§3.5). Renvoie une chaîne JSON conforme à PLAN_SCHEMA.
-        `guide` : structure du modèle de mémoire acheté, que le plan doit respecter."""
+        `guide` : structure du modèle acheté, qui ne donne que l'organisation : tous les titres viennent du thème."""
         prompt = (
-            f"Générez le plan détaillé d'un mémoire universitaire sur le thème suivant :\n"
+            "Générez le plan détaillé d'un mémoire universitaire construit ENTIÈREMENT à partir du thème "
+            "suivant :\n"
             f"<theme>{theme}</theme>\n"
         )
         if context:
             prompt += f"\n<contexte>{context}</contexte>\n"
+        prompt += (
+            "\nLe thème est le point de départ de tout le plan :\n"
+            "- dégagez d'abord la problématique, les objets étudiés (variables, acteurs, phénomène, "
+            "terrain, période, lieu) et les questions de recherche propres à ce thème ;\n"
+            "- chaque titre de chapitre, de section et de sous-section doit parler explicitement de ces "
+            "objets (reprenez les mots-clés du thème, le terrain ou la population étudiés) ;\n"
+            "- aucun titre générique ou passe-partout (« Revue de la littérature », « Méthodologie », "
+            "« Axe 1 », « Résultats », « Présentation de l'entreprise »...) : écrivez par exemple "
+            "« Les déterminants de l'accès au microcrédit des femmes commerçantes de Bamako » ;\n"
+            "- les chapitres s'enchaînent logiquement pour répondre à la problématique du thème.\n"
+        )
         if guide:
             prompt += (
-                "\nRespectez la structure type suivante (organisation et logique des chapitres), "
-                "en remplaçant les titres génériques par des titres précis et propres au thème :\n"
+                "\nInspirez-vous de la structure type suivante uniquement pour l'organisation et la démarche "
+                "(ordre des grandes étapes) ; ne recopiez jamais ses titres, réécrivez-les tous en fonction "
+                "du thème :\n"
                 f"<structure_type>{guide}</structure_type>\n"
             )
         prompt += (
             "\nLe plan comprend une introduction générale, plusieurs chapitres avec sections et "
             "sous-sections, une conclusion générale, ainsi que les figures, tableaux, références, "
-            "annexes et termes de glossaire recommandés. Soyez concis : 3 à 6 chapitres, 2 à 4 sections "
-            "par chapitre, 0 à 3 sous-sections par section, et au plus 5 éléments dans chacune des listes "
-            "figures, tableaux, références, annexes et glossaire. N'incluez pas les pages liminaires "
+            "annexes et termes de glossaire recommandés, tous liés au thème. Soyez concis : 3 à 6 chapitres, "
+            "2 à 4 sections par chapitre, 0 à 3 sous-sections par section, et au plus 5 éléments dans chacune "
+            "des listes figures, tableaux, références, annexes et glossaire. N'incluez pas les pages liminaires "
             "(dédicace, remerciements, résumé), ni la bibliographie, ni les annexes dans les chapitres."
         )
         plan = json.loads(_ask(prompt, schema=PLAN_SCHEMA, openrouter_max_tokens=3000))
