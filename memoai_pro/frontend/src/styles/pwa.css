@@ -92,3 +92,6 @@
 
 /* Une fenêtre ouverte (paiement...) ne doit jamais être couverte par le bandeau d'installation. */
 body:has(.modal-overlay) .pwa-banner { display: none; }
+
+/* Le panier passe avant le bandeau d'installation (même emplacement en bas de l'écran). */
+body:has(.cart-bar) .pwa-banner { display: none; }

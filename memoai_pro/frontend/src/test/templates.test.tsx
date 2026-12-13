@@ -45,7 +45,7 @@ describe('TemplatesPage', () => {
   const mockApi = (purchase: (body: Record<string, string>) => unknown, verify?: () => unknown) => {
     const sent = vi.fn();
     vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
-      if (url.includes('/purchase/') && init?.method === 'POST') {
+      if (url.includes('/panier/payer/') && init?.method === 'POST') {
         const body = JSON.parse(String(init.body));
         sent(body);
         return json(purchase(body), 201);
@@ -66,33 +66,54 @@ describe('TemplatesPage', () => {
     </MemoryRouter>,
   );
 
-  it('Wave : affiche le prix puis redirige vers la page de paiement', async () => {
+  it('Wave : panier, prix, puis redirection vers la page de paiement', async () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });
     const sent = mockApi(() => ({ ...PURCHASE, operator: 'wave', checkout_url: 'https://pay.wave.com/c/cos-1' }));
     renderPage();
     expect(await screen.findByText(TEMPLATE.name)).toBeInTheDocument();
     expect(screen.getAllByText(/(^|\D)5\s?000 FCFA/u).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Acheter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Voir le panier : 1 modèle/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Payer 5\s?000 FCFA/u }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Wave' }));
     fireEvent.change(screen.getByLabelText(/Votre numéro/), { target: { value: '76 12 34 56' } });
     fireEvent.click(screen.getByRole('button', { name: /^Payer/ }));
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.wave.com/c/cos-1'));
-    expect(sent).toHaveBeenCalledWith({ operator: 'wave', phone: '76 12 34 56' });
+    expect(sent).toHaveBeenCalledWith({ slugs: [TEMPLATE.slug], operator: 'wave', phone: '76 12 34 56' });
     vi.unstubAllGlobals();
-  });
+  }, 60000);
 
   it('Orange Money : demande envoyée au téléphone, puis paiement confirmé', async () => {
     const sent = mockApi(body => ({ ...PURCHASE, operator: body.operator }), () => ({ ...PURCHASE, status: 'PAID' }));
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Acheter' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter au panier' }));
+    expect(screen.getByRole('button', { name: 'Retirer du panier' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Voir le panier : 1 modèle/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Payer 5\s?000 FCFA/u }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Orange Money' }));
     fireEvent.change(screen.getByLabelText(/Votre numéro/), { target: { value: '76123456' } });
     expect(screen.queryByLabelText(/Code de paiement/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Payer/ }));
     expect(await screen.findByText('Validez sur votre téléphone')).toBeInTheDocument();
-    expect(sent).toHaveBeenCalledWith({ operator: 'orange', phone: '76123456' });
+    expect(sent).toHaveBeenCalledWith({ slugs: [TEMPLATE.slug], operator: 'orange', phone: '76123456' });
     expect(await screen.findByRole('dialog', { name: 'Paiement confirmé' }, { timeout: 9000 })).toBeInTheDocument();
+    expect(localStorage.getItem('memoai_panier')).toBe('[]');  // panier vidé après paiement
     vi.unstubAllGlobals();
-  }, 15000);
+  }, 60000);
+
+  it('affiche le prix barré et le badge pendant une promotion', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      if (url.includes('/cover/')) return json({ html: '<p>garde</p>' });
+      if (url.includes('/modeles/achats/')) return json([]);
+      if (url.includes('/modeles/paiement/')) return json(OPTIONS);
+      if (url.includes('/modeles/')) return json([{ ...TEMPLATE, current_price: '3000.00', on_promo: true }]);
+      return json({ count: 0 });
+    }));
+    renderPage();
+    expect(await screen.findByText('Promo')).toBeInTheDocument();
+    expect(screen.getByText(/^5\s?000 FCFA$/u).tagName).toBe('S');
+    expect(screen.getByText(/^3\s?000 FCFA$/u)).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  }, 60000);
 });

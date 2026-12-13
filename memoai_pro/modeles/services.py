@@ -28,13 +28,19 @@ def refresh_purchase(purchase):
     if purchase.status == TemplatePurchase.PAID or purchase.provider != bpay.PROVIDER or not purchase.checkout_session_id:
         return purchase
     state = bpay.check_status(purchase.checkout_session_id)
+    # Panier : un même paiement B-Pay couvre plusieurs achats ; ils suivent tous le même statut.
+    group = [purchase] + list(type(purchase).objects.filter(
+        provider=purchase.provider, checkout_session_id=purchase.checkout_session_id).exclude(pk=purchase.pk))
     if state == 'PAID':
-        mark_paid(purchase, purchase.checkout_session_id, purchase.transaction_reference, purchase.amount)
+        for item in group:
+            mark_paid(item, item.checkout_session_id, item.transaction_reference, item.amount)
     elif purchase.status == TemplatePurchase.PENDING:
         if state == 'FAILED':
-            purchase.status = TemplatePurchase.FAILED
-            purchase.failure_reason = "Le paiement n'a pas abouti (refusé, annulé ou expiré)."
-            purchase.save(update_fields=['status', 'failure_reason', 'updated_at'])
+            for item in group:
+                if item.status == TemplatePurchase.PENDING:
+                    item.status = TemplatePurchase.FAILED
+                    item.failure_reason = "Le paiement n'a pas abouti (refusé, annulé ou expiré)."
+                    item.save(update_fields=['status', 'failure_reason', 'updated_at'])
         elif purchase.created_at < timezone.now() - ABANDONED_AFTER:
             purchase.status = TemplatePurchase.CANCELLED
             purchase.save(update_fields=['status', 'updated_at'])

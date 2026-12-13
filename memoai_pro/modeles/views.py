@@ -94,13 +94,13 @@ class MemoirTemplateViewSet(viewsets.ReadOnlyModelViewSet):
                 pass
 
         purchase = TemplatePurchase.objects.create(
-            user=user, template=template, amount=template.price, currency=template.currency,
+            user=user, template=template, amount=template.current_price, currency=template.currency,
             provider=bpay.PROVIDER, operator=operator, payer_phone=phone)
         purchase.transaction_reference = f'MEMOAI-{purchase.id}'
         back = f'{settings.FRONTEND_URL}/modeles?achat={purchase.id}'
         try:
             payment = bpay.create_payment(
-                operator=operator, amount=template.price, merchant_transaction_id=purchase.transaction_reference,
+                operator=operator, amount=template.current_price, merchant_transaction_id=purchase.transaction_reference,
                 phone=phone, otp=otp, success_url=back, failed_url=back,
                 notify_url=request.build_absolute_uri(f'/modeles/webhook/bpay/{settings.BPAY_NOTIFY_SECRET}/'))
         except bpay.BPayError as e:
@@ -213,7 +213,13 @@ def bpay_webhook(request, secret):
     for model in (TemplatePurchase, LibraryPurchase):
         purchases = model.objects.filter(provider=bpay.PROVIDER).exclude(status=model.PAID)
         found += list((purchases.filter(checkout_session_id__in=ids) | purchases.filter(transaction_reference__in=ids))[:5])
+    checked = set()
     for purchase in found[:5]:
+        # Panier : plusieurs achats partagent un paiement, vérifié une seule fois (refresh_purchase met tout le groupe à jour).
+        key = (type(purchase), purchase.checkout_session_id)
+        if key in checked:
+            continue
+        checked.add(key)
         try:
             services.refresh_purchase(purchase)
         except bpay.BPayError:

@@ -26,6 +26,51 @@ _ADVICE = re.compile(r'^\s*\[(Conseil du modèle|Sous-parties prévues)[^\]]*\]\
 _LIST_ITEM = re.compile(r'^(•|-|\d+[.)])\s+')
 
 
+# Caractères que les polices standard du PDF (Times, Helvetica + Symbol et ZapfDingbats en secours)
+# ne savent pas dessiner : sans correction, ils apparaissent comme des carrés noirs (■).
+_PDF_REPLACEMENTS = {
+    '\u2010': '-', '\u2011': '-', '\u2012': '-', '\u2015': '\u2014', '\u2043': '-',
+    '\u2032': "'", '\u2033': '"', '\u2039': '\u2039', '\u02bc': '\u2019', '\u2027': '\u00b7',
+    '\u200b': '', '\u200c': '', '\u200d': '', '\u2060': '', '\ufeff': '', '\u00ad': '',
+    '\u202f': '\u00a0', '\u2007': '\u00a0', '\u2009': ' ', '\u200a': ' ',
+}
+_pdf_cache = {}
+
+
+def _pdf_renderable(char):
+    for codec in ('winansi', 'symbol', 'zapfdingbats'):
+        try:
+            char.encode(codec)
+            return True
+        except (UnicodeError, LookupError):
+            continue
+    return False
+
+
+def pdf_text(text):
+    """Texte prêt pour le PDF : chaque caractère est soit affichable, soit remplacé par un équivalent
+    (trait d'union, espace), soit retiré (emoji, caractère invisible). Plus aucun carré noir."""
+    if not text:
+        return text or ''
+    out = []
+    for char in str(text):
+        safe = _pdf_cache.get(char)
+        if safe is None:
+            if char in '\n\t' or _pdf_renderable(char):
+                safe = char
+            elif char in _PDF_REPLACEMENTS:
+                safe = _PDF_REPLACEMENTS[char]
+            elif '\u2000' <= char <= '\u2008':
+                safe = ' '
+            else:
+                import unicodedata
+                decomposed = unicodedata.normalize('NFKD', char)  # ex. ligatures « ﬁ », exposants « ³ »
+                safe = ''.join(c for c in decomposed if _pdf_renderable(c))
+            _pdf_cache[char] = safe
+        out.append(safe)
+    return ''.join(out)
+
+
 def heading_size(level):
     return HEADING_SIZES.get(level, HEADING_SIZES[3])
 
@@ -405,8 +450,8 @@ def pdf_classes():
                 y = self.pagesize[1] - 1.6 * cm
                 canvas.setFont('Times-Roman', 10.5)
                 if left:
-                    canvas.drawString(self.leftMargin, y, left)
-                canvas.drawRightString(self.leftMargin + self.width, y, right[:95])
+                    canvas.drawString(self.leftMargin, y, pdf_text(left))
+                canvas.drawRightString(self.leftMargin + self.width, y, pdf_text(right)[:95])
                 canvas.setStrokeColorRGB(0.35, 0.18, 0.05)
                 canvas.setLineWidth(1.4)
                 canvas.line(self.leftMargin, y - 5, self.leftMargin + self.width, y - 5)

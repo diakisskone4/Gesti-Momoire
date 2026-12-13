@@ -217,6 +217,10 @@ export interface MemoirTemplate {
   cover_label: string;
   accent_color: string;
   price: string;
+  /** Prix payé aujourd'hui (prix promotionnel pendant une promotion). */
+  current_price?: string;
+  on_promo?: boolean;
+  promo_until?: string | null;
   currency: string;
   /** Modèle à 0 FCFA, disponible pour tous sans paiement. */
   is_free?: boolean;
@@ -313,3 +317,18 @@ export interface AdminProject {
 }
 
 export type AnnouncementAction = 'validation' | 'effacement' | 'annuler_effacement';
+
+/** Administration : prix d'un modèle de mémoire et promotion. */
+export interface AdminTemplatePrice {
+  slug: string;
+  name: string;
+  level_label: string;
+  price: string;
+  promo_price: string | null;
+  promo_until: string | null;
+  current_price: string;
+  on_promo: boolean;
+  currency: string;
+  is_active: boolean;
+  sales: number;
+}

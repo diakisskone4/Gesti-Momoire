@@ -277,6 +277,11 @@ def render_docx(data):
 
 # ------------------------------------------------------------------ PDF
 
+def pdf_escape(text):
+    """Échappement HTML + caractères inconnus des polices du PDF (sinon : carrés noirs)."""
+    return escape(fmt.pdf_text(text))
+
+
 def render_pdf(data):
     from reportlab.lib.enums import TA_CENTER
     from reportlab.lib.pagesizes import A4
@@ -297,7 +302,7 @@ def render_pdf(data):
     figures = FigureNumbering()
 
     def centered(text, size, font='Times-Roman', space_after=0):
-        return Paragraph(escape(text), ParagraphStyle(f'c-{size}-{font}', fontName=font, fontSize=size,
+        return Paragraph(pdf_escape(text), ParagraphStyle(f'c-{size}-{font}', fontName=font, fontSize=size,
                                                       leading=size * 1.35, alignment=TA_CENTER, spaceAfter=space_after))
 
     story = []
@@ -320,34 +325,34 @@ def render_pdf(data):
 
     def insert_toc():
         new_page(fmt.FRONT_MATTER, None)
-        story.append(Paragraph(fmt.TOC_TITLE.upper(), headings[1]))
+        story.append(Paragraph(pdf_escape(fmt.TOC_TITLE.upper()), headings[1]))
         story.append(fmt.pdf_toc(doc))
         state['toc_done'] = True
 
     def heading(lines, level, toc_text):
-        text = '<br/>'.join(escape(line.upper() if level == 1 else line) for line in lines)
+        text = '<br/>'.join(pdf_escape(line.upper() if level == 1 else line) for line in lines)
         paragraph = Paragraph(text, headings[min(level, 3)])
         if level <= fmt.TOC_DEPTH:
             paragraph.toc_level = level
-            paragraph.toc_text = toc_text
+            paragraph.toc_text = fmt.pdf_text(toc_text)
         story.append(paragraph)
 
     def start_main(divider, header):
         if not state['toc_done']:
             insert_toc()
         new_page(fmt.MAIN_MATTER, header)
-        story.extend([DividerMark(), Spacer(1, 7.5 * cm), Paragraph(escape(divider), divider_style), PageBreak()])
+        story.extend([DividerMark(), Spacer(1, 7.5 * cm), Paragraph(pdf_escape(divider), divider_style), PageBreak()])
 
     def add_figure(image_id, caption, prefix):
         image = data.images.get(image_id)
         if image is None:
-            story.append(Paragraph(escape(f'[Image {image_id} introuvable]'), body))
+            story.append(Paragraph(pdf_escape(f'[Image {image_id} introuvable]'), body))
             return
         width, height = _figure_size_cm(image)
         picture = Image(BytesIO(bytes(image.data)), width=width * cm, height=height * cm)
         picture.hAlign = 'CENTER'
         label = figures.next(prefix)
-        legend = f'<b>{escape(label)} :</b> {escape(caption)}' if caption else f'<b>{escape(label)}</b>'
+        legend = f'<b>{pdf_escape(label)} :</b> {pdf_escape(caption)}' if caption else f'<b>{pdf_escape(label)}</b>'
         story.append(KeepTogether([Spacer(1, 6), picture, Paragraph(legend, legend_style)]))
 
     def add_body(part):
@@ -355,7 +360,7 @@ def render_pdf(data):
             if block[0] == 'figure':
                 add_figure(block[1], block[2], part.figure_prefix)
             else:
-                story.append(Paragraph(escape(block[1]), item if block[2] else body))
+                story.append(Paragraph(pdf_escape(block[1]), item if block[2] else body))
 
     for part in data.parts:
         if part.is_toc:
@@ -369,14 +374,14 @@ def render_pdf(data):
         heading(part.lines, part.level, part.toc_text)
         add_body(part)
         if part is data.bibliography_part:
-            story.extend(Paragraph(escape(r), reference_style) for r in data.references)
+            story.extend(Paragraph(pdf_escape(r), reference_style) for r in data.references)
 
     if not state['toc_done']:
         insert_toc()
     if data.references and data.bibliography_part is None:
         start_main('Bibliographie', ('', 'Bibliographie'))
         heading(['Bibliographie'], 1, 'Bibliographie')
-        story.extend(Paragraph(escape(r), reference_style) for r in data.references)
+        story.extend(Paragraph(pdf_escape(r), reference_style) for r in data.references)
 
     doc.multiBuild(story)  # plusieurs passes : le sommaire reçoit les numéros de page définitifs
     return buffer.getvalue()

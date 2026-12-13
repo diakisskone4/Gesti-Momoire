@@ -7,6 +7,8 @@ from .models import MemoirTemplate, TemplatePurchase
 class MemoirTemplateSerializer(serializers.ModelSerializer):
     owned = serializers.SerializerMethodField()
     is_free = serializers.BooleanField(read_only=True)
+    current_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    on_promo = serializers.BooleanField(read_only=True)
     level_label = serializers.CharField(source='get_level_display', read_only=True)
     cover_label = serializers.CharField(source='get_cover_style_display', read_only=True)
     outline = serializers.SerializerMethodField()
@@ -15,7 +17,8 @@ class MemoirTemplateSerializer(serializers.ModelSerializer):
     class Meta:
         model = MemoirTemplate
         fields = ['slug', 'name', 'tagline', 'description', 'level', 'level_label', 'domain', 'cover_style',
-                  'cover_label', 'accent_color', 'price', 'currency', 'is_free', 'owned', 'outline', 'structure']
+                  'cover_label', 'accent_color', 'price', 'current_price', 'on_promo', 'promo_until', 'currency', 'is_free', 'owned', 'outline',
+                  'structure']
 
     def _owned_ids(self):
         return self.context.get('owned_ids', set())

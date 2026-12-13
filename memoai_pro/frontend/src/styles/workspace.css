@@ -190,3 +190,30 @@
   .feed.tpl-grid .tpl-card { grid-template-columns: 104px minmax(0, 1fr); }
   .feed.tpl-grid .tpl-cover { padding: 12px 0 12px 12px; }
 }
+
+/* Panier et promotions */
+.tpl-price-wrap { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.tpl-old-price { font-size: 13px; color: var(--text-muted); }
+.promo-badge { padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 800; background: #dc2626; color: #fff; letter-spacing: .02em; }
+.cart-bar { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(24px + var(--safe-bottom, 0px));
+  display: flex; align-items: center; gap: 12px; width: min(520px, calc(100vw - 32px)); padding: 12px 16px; border: 0; border-radius: 16px;
+  background: var(--primary, #0f766e); color: #fff; font: inherit; cursor: pointer; box-shadow: 0 12px 32px rgba(15, 23, 42, .28); }
+.cart-bar-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: rgba(255, 255, 255, .16); }
+.cart-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #f59e0b;
+  color: #111827; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+.cart-bar-text { flex: 1; text-align: left; font-size: 14px; }
+.cart-bar-total { font-size: 16px; }
+.has-bottom-nav .cart-bar { bottom: calc(86px + var(--safe-bottom, 0px)); }
+@media (min-width: 901px) { .has-bottom-nav .cart-bar { bottom: calc(24px + var(--safe-bottom, 0px)); } }
+.cart-list { list-style: none; margin: 0; padding: 0; }
+.cart-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+.cart-dot { width: 10px; height: 34px; border-radius: 4px; flex: none; }
+.cart-name { flex: 1; display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.cart-name small { color: var(--text-muted); }
+.cart-price { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; }
+.cart-price s { font-size: 12px; color: var(--text-muted); }
+.cart-total { display: flex; align-items: baseline; justify-content: flex-end; gap: 12px; padding: 14px 0 4px; font-size: 15px; flex-wrap: wrap; }
+.cart-total strong { font-size: 19px; color: var(--primary, #0f766e); }
+.promo-saved { margin-right: auto; font-size: 13px; font-weight: 700; color: #16a34a; }
+.price-table .input { width: 100%; min-width: 96px; max-width: 150px; }
+@media (max-width: 640px) { .price-table .input { max-width: 60%; } }

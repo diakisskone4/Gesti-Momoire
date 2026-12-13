@@ -29,6 +29,9 @@ class MemoirTemplate(models.Model):
     # [{"title", "type", "guidance", "sections": [{"title", "guidance"}]}]
     structure = models.JSONField(default=list)
     price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('5000'))
+    # Promotion fixée par l'administrateur : prix réduit, éventuellement jusqu'à une date.
+    promo_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    promo_until = models.DateTimeField(null=True, blank=True)
     currency = models.CharField(max_length=3, default='XOF')
     is_active = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0)
@@ -42,6 +45,17 @@ class MemoirTemplate(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def on_promo(self):
+        from django.utils import timezone
+        return (self.promo_price is not None and self.promo_price < self.price
+                and (self.promo_until is None or self.promo_until > timezone.now()))
+
+    @property
+    def current_price(self):
+        """Prix payé aujourd'hui : le prix promotionnel pendant la promotion, sinon le prix normal."""
+        return self.promo_price if self.on_promo else self.price
 
     @property
     def is_free(self):

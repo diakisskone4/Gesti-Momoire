@@ -10,6 +10,7 @@ import Modal from '../../components/Modal';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, formatPrice } from '../../lib/format';
 import type { MemoirTemplate, PaymentOptions, Project, TemplatePurchase } from '../../lib/models';
+import { CartBar, CartModal, TemplatePrice, priceOf, useCart } from './Cart';
 import PaymentModal from './PaymentModal';
 import '../../styles/workspace.css';
 
@@ -42,6 +43,8 @@ export default function TemplatesPage() {
   const [returnState, setReturnState] = useState<{ status: 'checking' | 'paid' | 'pending' | 'failed'; name?: string } | null>(null);
   const [options, setOptions] = useState<PaymentOptions | null>(null);
   const [paying, setPaying] = useState<React.ComponentProps<typeof PaymentModal>['target'] | null>(null);
+  const cart = useCart();
+  const [cartOpen, setCartOpen] = useState(false);
   const pollTimer = useRef<number>();
 
   const load = useCallback(async () => {
@@ -101,13 +104,27 @@ export default function TemplatesPage() {
   const visible = useMemo(() => (templates ?? []).filter(t =>
     filter === 'ALL' ? true : filter === 'OWNED' ? t.owned && !t.is_free : t.level === filter || t.level === ''), [templates, filter]);
 
-  const buy = (t: MemoirTemplate) => {
+  // Panier : seuls les modèles encore achetables y restent (achetés, gratuits ou retirés en sont ôtés).
+  const cartItems = useMemo(() => (templates ?? []).filter(t => cart.has(t.slug) && !t.owned && !t.is_free),
+    [templates, cart]);
+  useEffect(() => {
+    if (templates) cart.keepOnly(templates.filter(t => !t.owned && !t.is_free).map(t => t.slug));
+  }, [templates]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const addToCart = (t: MemoirTemplate) => {
+    cart.add(t.slug);
+    toast.success('Ajouté au panier', `« ${t.name} »`);
+  };
+
+  const payCart = () => {
     if (!options?.enabled) {
       toast.error('Paiement indisponible', "Le paiement n'est pas encore ouvert. Revenez très bientôt.");
       return;
     }
+    const total = cartItems.reduce((sum, t) => sum + Number(priceOf(t)), 0);
+    setCartOpen(false);
     setDetail(null);
-    setPaying({ slug: t.slug, name: t.name, price: t.price, currency: t.currency });
+    setPaying({ slug: '', name: `Panier : ${cartItems.length} modèle(s)`, price: String(total), currency: cartItems[0]?.currency ?? 'XOF' });
   };
 
   const retryPending = async (p: TemplatePurchase) => {
@@ -149,7 +166,7 @@ export default function TemplatesPage() {
               <h2>Des modèles prêts à rédiger</h2>
               <p>Page de garde aux normes universitaires et plan commenté section par section.
                 {templates?.some(t => t.is_free) && ' Un modèle est offert gratuitement.'} Les autres s'achètent une seule fois
-                {paidSample ? ` (${formatPrice(paidSample.price, paidSample.currency)})` : ''} et s'utilisent sur tous vos mémoires.</p>
+                {paidSample ? ` (${formatPrice(priceOf(paidSample), paidSample.currency)})` : ''} et s'utilisent sur tous vos mémoires.</p>
             </div>
             <button className="btn hide-mobile" onClick={load}>Actualiser</button>
           </div>
@@ -197,14 +214,14 @@ export default function TemplatesPage() {
                   <p className="theme">{t.tagline}</p>
                   <p className="tpl-domain">{t.domain}</p>
                   <div className="tpl-footer">
-                    <strong className="tpl-price">{t.is_free ? 'Gratuit' : t.owned ? 'Acheté' : formatPrice(t.price, t.currency)}</strong>
+                    <TemplatePrice template={t} />
                     <div className="actions" style={{ marginTop: 0 }}>
                       <button className="btn" onClick={() => setDetail(t)}>Voir le plan</button>
                       {t.owned
                         ? <button className="btn primary" onClick={() => setApplyTo(t)}>Utiliser ce modèle</button>
-                        : <button className="btn primary" onClick={() => buy(t)}>
-                            Acheter
-                          </button>}
+                        : cart.has(t.slug)
+                          ? <button className="btn" onClick={() => cart.remove(t.slug)}>Retirer du panier</button>
+                          : <button className="btn primary" onClick={() => addToCart(t)}>Ajouter au panier</button>}
                     </div>
                   </div>
                 </div>
@@ -244,11 +261,18 @@ export default function TemplatesPage() {
 
       {detail && (
         <TemplateDetailModal template={detail} cover={covers[detail.slug] ?? null} onClose={() => setDetail(null)}
-                             onBuy={() => buy(detail)} onUse={() => { setApplyTo(detail); setDetail(null); }} />
+                             inCart={cart.has(detail.slug)} onBuy={() => addToCart(detail)} onCart={() => { setDetail(null); setCartOpen(true); }}
+                             onUse={() => { setApplyTo(detail); setDetail(null); }} />
+      )}
+      <CartBar items={cartItems} onOpen={() => setCartOpen(true)} />
+      {cartOpen && (
+        <CartModal items={cartItems} onRemove={cart.remove} onPay={payCart} onClose={() => setCartOpen(false)} />
       )}
       {paying && options && (
-        <PaymentModal key={'id' in paying ? paying.id : paying.slug} target={paying} options={options}
-                      onClose={() => { setPaying(null); load(); }} onUpdate={p => paymentUpdated(p as TemplatePurchase)} />
+        <PaymentModal key={'id' in paying ? paying.id : 'panier'} target={paying} options={options}
+                      start={'id' in paying ? undefined : data => modelesApi.payCart(cartItems.map(t => t.slug), data)}
+                      onClose={() => { setPaying(null); load(); }}
+                      onUpdate={p => { if (p.status === 'PAID') cart.clear(); paymentUpdated(p as TemplatePurchase); }} />
       )}
       {applyTo && (
         <ApplyModal template={applyTo} onClose={() => setApplyTo(null)}
@@ -259,8 +283,9 @@ export default function TemplatesPage() {
   );
 }
 
-function TemplateDetailModal({ template: t, cover, onClose, onBuy, onUse }: {
+function TemplateDetailModal({ template: t, cover, onClose, onBuy, onUse, onCart, inCart }: {
   template: MemoirTemplate; cover: string | null; onClose: () => void; onBuy: () => void; onUse: () => void;
+  onCart: () => void; inCart: boolean;
 }) {
   const items = t.structure ?? t.outline.map(o => ({ title: o.title, type: o.type, guidance: '', sections: o.sections.map(title => ({ title, guidance: '' })) }));
   return (
@@ -268,7 +293,9 @@ function TemplateDetailModal({ template: t, cover, onClose, onBuy, onUse }: {
       <button className="btn-secondary" onClick={onClose}>Fermer</button>
       {t.owned
         ? <button className="btn-primary" onClick={onUse}>Utiliser ce modèle</button>
-        : <button className="btn-primary" onClick={onBuy}>Acheter — {formatPrice(t.price, t.currency)}</button>}
+        : inCart
+          ? <button className="btn-primary" onClick={onCart}>Voir le panier</button>
+          : <button className="btn-primary" onClick={onBuy}>Ajouter au panier — {formatPrice(priceOf(t), t.currency)}</button>}
     </>}>
       <div className="tpl-detail">
         <div><CoverFrame html={cover} title={`Page de garde ${t.name}`} maxWidth={300} /></div>

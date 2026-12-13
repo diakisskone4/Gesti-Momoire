@@ -67,7 +67,8 @@ def draw_pdf_cover(canvas, template, data, page_width=595.2756, page_height=841.
 
     def para(text, font, size, align=TA_CENTER, color=ink, leading=None, upper=False):
         text = text or ''
-        return Paragraph(escape(text.upper() if upper else text),
+        from projects.document_format import pdf_text
+        return Paragraph(escape(pdf_text(text.upper() if upper else text)),
                          ParagraphStyle('c', fontName=font, fontSize=size, leading=leading or size * 1.35,
                                         alignment=align, textColor=color))
 
