@@ -96,8 +96,6 @@ class PlanGenerationTests(APITestCase):
         from modeles.models import MemoirTemplate, TemplatePurchase
         template = MemoirTemplate.objects.get(slug='licence-classique')
         TemplatePurchase.objects.create(user=self.user, template=template, amount=5000, status='PAID')
-        from abonnements.tests import subscribe
-        subscribe(self.user)  # génération réservée aux abonnés
         self.project = Project.objects.create(user=self.user, title='Mobile money', theme='Mobile money au Mali',
                                               template=template)
         self.client.force_authenticate(self.user)
@@ -279,30 +277,16 @@ class GenerationAccessTests(APITestCase):
         self.addCleanup(patcher.stop)
 
     def buy_and_apply(self):
-        from abonnements.tests import subscribe
-        subscribe(self.user)  # abonné : modèles gratuits et génération par l'IA
+        from modeles.models import TemplatePurchase
+        TemplatePurchase.objects.create(user=self.user, template=self.template, amount=5000, status='PAID')
         self.client.post(f'/modeles/{self.template.slug}/apply/', {'project_id': self.project.id})
 
-    def test_plan_requires_subscription(self):
+    def test_plan_requires_paid_template(self):
         res = self.client.post('/ai/generate-plan/', {'project_id': self.project.id})
         self.assertEqual(res.status_code, 402)
-        self.assertIn('abonnés', str(res.data['detail']))
         res = self.client.post(f'/projects/projects/{self.project.id}/generate_plan/')
         self.assertEqual(res.status_code, 402)
         self.create.assert_not_called()
-
-    def test_subscriber_generates_plan_without_template(self):
-        from abonnements.tests import subscribe
-        subscribe(self.user)
-        self.create.return_value = fake_chat_completion(json.dumps({
-            'title': 'Mobile money', 'introduction': 'Intro', 'conclusion': 'Conclusion',
-            'chapters': [{'title': 'Le mobile money au Mali', 'order': 1, 'sections': [
-                {'title': "L'adoption par les commerçants", 'subsections': []}]}],
-            'figures': [], 'tables': [], 'references': [], 'annexes': [], 'glossary': [],
-        }))
-        res = self.client.post('/ai/generate-plan/', {'project_id': self.project.id})
-        self.assertEqual((res.status_code, res.data['status']), (200, 'COMPLETED'), res.data)
-        self.assertTrue(self.project.chapters.filter(title='Le mobile money au Mali').exists())
 
     def test_plan_is_built_from_the_theme(self):
         """Le plan généré part du thème : les titres du modèle ne servent qu'à l'organisation."""

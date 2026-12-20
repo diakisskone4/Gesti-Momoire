@@ -49,7 +49,7 @@ def refresh_purchase(purchase):
 
 def mark_paid(purchase, transaction_id, reference, charged=None):
     with transaction.atomic():
-        locked = type(purchase).objects.select_for_update().get(pk=purchase.pk)  # modèle, bibliothèque ou abonnement
+        locked = type(purchase).objects.select_for_update().get(pk=purchase.pk)  # modèle ou bibliothèque
         if locked.status == TemplatePurchase.PAID:
             purchase.refresh_from_db()
             return
@@ -58,8 +58,6 @@ def mark_paid(purchase, transaction_id, reference, charged=None):
         locked.transaction_reference = reference
         locked.amount_charged = charged
         locked.paid_at = timezone.now()
-        if hasattr(locked, 'activate'):  # abonnement : dates de début et de fin
-            locked.activate()
         locked.save()
     purchase.refresh_from_db()
     notify_buyer(purchase, *purchase.paid_notification())

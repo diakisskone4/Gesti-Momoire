@@ -19,8 +19,8 @@ NON_GENERATED_TYPES = {'preliminary', 'back'}  # dédicace, remerciements, résu
 
 class PaymentRequired(APIException):
     status_code = 402
-    default_detail = 'Abonnez-vous pour utiliser la génération par IA.'
-    default_code = 'subscription_required'
+    default_detail = 'Achetez un modèle de mémoire pour utiliser la génération par IA.'
+    default_code = 'template_required'
 
 
 def is_placeholder(content):
@@ -32,15 +32,21 @@ def guidance_of(content):
     return ' '.join(m.group(1).strip() for m in re.finditer(r'\[(?:Conseil du modèle|Sous-parties prévues)\s*:\s*([^\]]*)\]', content or ''))
 
 
+def _price_label():
+    """Prix d'un modèle tel qu'affiché : « 5 000 FCFA »."""
+    from decimal import Decimal
+    from django.conf import settings
+    return f"{int(Decimal(settings.MODELE_PRICE)):,} FCFA".replace(',', ' ')
+
+
 def require_paid_template(project):
-    """Génération du plan et du contenu : l'auteur du mémoire doit être abonné."""
-    from abonnements.models import has_active_subscription
-    if not has_active_subscription(project.user):
+    template = project.template
+    if template is None or not template.is_owned_by(project.user):
         raise PaymentRequired(
-            "La génération du plan et du contenu par l'IA est réservée aux abonnés. "
-            "Choisissez une formule dans « Abonnement » pour continuer."
+            "La génération du plan et du contenu par l'IA est réservée aux mémoires qui utilisent un modèle "
+            f"acheté. Choisissez un modèle ({_price_label()}) dans « Modèles de mémoire » puis appliquez-le à ce mémoire."
         )
-    return project.template
+    return template
 
 
 def user_written_chapters(project):

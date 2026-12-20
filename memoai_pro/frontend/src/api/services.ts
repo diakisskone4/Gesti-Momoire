@@ -1,8 +1,7 @@
 import { request } from './client';
 import type {
-  AdminSubscriptionPlan, MySubscription, Subscription, SubscriptionPlan,
   AdminStats, AdminUser, AiTask, AppNotification, AuthResponse, Chapter, Collaborator, Comment, MemoirTemplate, Project,
-  ProjectInput, Reference, RegisterPayload, ShareLink, TemplatePurchase, User, AdminLibraryItem, AdminProject, AnnouncementAction, LibraryItem, LibraryPurchase, OperatorCode, PaymentOptions
+  ProjectInput, Reference, RegisterPayload, ShareLink, TemplatePurchase, User, AdminLibraryItem, AdminProject, AdminTemplatePrice, AnnouncementAction, LibraryItem, LibraryPurchase, OperatorCode, PaymentOptions
 } from '../lib/models';
 import type { RoleCode } from '../lib/roles';
 
@@ -149,6 +148,12 @@ export const adminApi = {
   deleteUser: (id: number) => request(`/users/admin/users/${id}/`, { method: 'DELETE' }),
 };
 
+export const adminPricesApi = {
+  list: () => request<AdminTemplatePrice[]>('/modeles/admin/prix/'),
+  update: (slug: string, data: { price?: string; promo_price?: string | null; promo_until?: string | null }) =>
+    request<AdminTemplatePrice>(`/modeles/admin/prix/${slug}/`, { method: 'PATCH', body: data }),
+};
+
 export const adminProjectsApi = {
   list: (filters: { status?: string; search?: string }) => request<AdminProject[]>('/projects/admin/memoires/', { params: filters }),
   announce: (action: AnnouncementAction, projectIds: number[], message = '') =>
@@ -204,21 +209,9 @@ export const modelesApi = {
     request<{ project_id: number; chapters_created: number }>(`/modeles/${slug}/apply/`, { method: 'POST', body: { project_id: projectId } }),
   purchases: () => request<TemplatePurchase[]>('/modeles/achats/'),
   paymentOptions: () => request<PaymentOptions>('/modeles/paiement/'),
+  /** Panier : un seul paiement pour plusieurs modèles. */
+  payCart: (slugs: string[], data: { operator: OperatorCode; phone: string }) =>
+    request<TemplatePurchase>('/modeles/panier/payer/', { method: 'POST', body: { slugs, ...data } }),
   verify: (purchaseId: number) => request<TemplatePurchase>(`/modeles/achats/${purchaseId}/verify/`, { method: 'POST', body: {} }),
   projectCover: (projectId: number) => request<{ html: string }>(`/modeles/projects/${projectId}/cover/`),
-};
-
-export const abonnementsApi = {
-  plans: () => request<SubscriptionPlan[]>('/abonnements/formules/'),
-  mine: () => request<MySubscription>('/abonnements/mon-abonnement/'),
-  subscribe: (slug: string, data: { operator: OperatorCode; phone: string }) =>
-    request<Subscription>(`/abonnements/formules/${slug}/souscrire/`, { method: 'POST', body: data }),
-  payments: () => request<Subscription[]>('/abonnements/paiements/'),
-  verify: (id: number) => request<Subscription>(`/abonnements/paiements/${id}/verifier/`, { method: 'POST', body: {} }),
-  admin: {
-    list: () => request<AdminSubscriptionPlan[]>('/abonnements/admin/formules/'),
-    update: (slug: string, data: Partial<Pick<SubscriptionPlan, 'name' | 'tagline' | 'duration_days' | 'features' | 'is_active' | 'is_featured'>>
-      & { price?: string; promo_price?: string | null; promo_until?: string | null }) =>
-      request<AdminSubscriptionPlan>(`/abonnements/admin/formules/${slug}/`, { method: 'PATCH', body: data }),
-  },
 };

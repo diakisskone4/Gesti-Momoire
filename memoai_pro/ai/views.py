@@ -49,7 +49,7 @@ class AIGeneratePlanView(APIView):
 
 def plan_generation_response(project):
     """Lance la génération du plan et renvoie son suivi (statut, erreur, résultat).
-    Réservé aux abonnés, pour les mémoires sans texte déjà rédigé."""
+    Réservé aux mémoires avec un modèle acheté et sans texte déjà rédigé."""
     from .generation import check_plan_allowed
     check_plan_allowed(project)
     try:

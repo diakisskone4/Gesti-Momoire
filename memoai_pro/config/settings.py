@@ -95,7 +95,6 @@ INSTALLED_APPS = [
     'admin_dashboard',
     'modeles',
     'bibliotheque',
-    'abonnements',
     'drf_yasg',
 ]
 

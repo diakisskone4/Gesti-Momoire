@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
-import { GuestOnly, RequireAuth, RequireSubscription } from './components/Guards';
+import { GuestOnly, RequireAuth } from './components/Guards';
 import { useAuth } from './context/AuthContext';
 import { STAFF_ROLES, forgotPath, loginPath, registerPath, roleBySlug } from './lib/roles';
 
@@ -17,7 +17,6 @@ const SupervisionPage = lazy(() => import('./pages/staff/SupervisionPage'));
 const AdminPage = lazy(() => import('./pages/staff/AdminPage'));
 const TrashPage = lazy(() => import('./pages/student/TrashPage'));
 const LibraryPage = lazy(() => import('./pages/student/LibraryPage'));
-const SubscriptionPage = lazy(() => import('./pages/student/SubscriptionPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
@@ -29,8 +28,6 @@ function Home() {
 }
 
 const guest = (el: JSX.Element) => <GuestOnly>{el}</GuestOnly>;
-/** Page étudiante réservée aux abonnés. */
-const subscriber = (el: JSX.Element) => <RequireAuth roles={['STUDENT']}><RequireSubscription>{el}</RequireSubscription></RequireAuth>;
 
 /** Anciennes adresses /pro/login/:role et /pro/register/:role (liens déjà envoyés) → nouvel espace du rôle. */
 function LegacyStaffRedirect({ mode }: { mode: 'login' | 'register' }) {
@@ -63,15 +60,14 @@ export default function App() {
         <Route path="/pro/register/:role" element={<LegacyStaffRedirect mode="register" />} />
 
         {/* Étudiant */}
-        <Route path="/dashboard" element={subscriber(<DashboardPage />)} />
-        <Route path="/projects" element={subscriber(<ProjectsPage />)} />
-        <Route path="/projects/new" element={subscriber(<ProjectCreatePage />)} />
-        <Route path="/projects/:id/editor" element={subscriber(<EditorPage />)} />
-        <Route path="/modeles" element={subscriber(<TemplatesPage />)} />
-        <Route path="/assistant" element={subscriber(<AssistantPage />)} />
+        <Route path="/dashboard" element={<RequireAuth roles={['STUDENT']}><DashboardPage /></RequireAuth>} />
+        <Route path="/projects" element={<RequireAuth roles={['STUDENT']}><ProjectsPage /></RequireAuth>} />
+        <Route path="/projects/new" element={<RequireAuth roles={['STUDENT']}><ProjectCreatePage /></RequireAuth>} />
+        <Route path="/projects/:id/editor" element={<RequireAuth roles={['STUDENT']}><EditorPage /></RequireAuth>} />
+        <Route path="/modeles" element={<RequireAuth roles={['STUDENT']}><TemplatesPage /></RequireAuth>} />
+        <Route path="/assistant" element={<RequireAuth roles={['STUDENT']}><AssistantPage /></RequireAuth>} />
         <Route path="/corbeille" element={<RequireAuth roles={['STUDENT']}><TrashPage /></RequireAuth>} />
         <Route path="/bibliotheque" element={<RequireAuth roles={['STUDENT']}><LibraryPage /></RequireAuth>} />
-        <Route path="/abonnement" element={<RequireAuth roles={['STUDENT']}><SubscriptionPage /></RequireAuth>} />
 
         {/* Encadreur / co-encadreur, jury, administrateur */}
         <Route path="/supervision" element={

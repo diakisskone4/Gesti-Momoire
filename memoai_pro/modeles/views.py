@@ -25,10 +25,7 @@ logger = logging.getLogger(__name__)
 
 
 def owned_template_ids(user):
-    """Modèles disponibles : tous pendant l'abonnement, sinon modèles gratuits et anciens achats."""
-    from abonnements.models import has_active_subscription
-    if has_active_subscription(user):
-        return set(MemoirTemplate.objects.values_list('id', flat=True))
+    """Modèles achetés par l'utilisateur + modèles gratuits (disponibles pour tous)."""
     paid = TemplatePurchase.valid().filter(user=user).values_list('template_id', flat=True)
     free = MemoirTemplate.objects.filter(price__lte=0).values_list('id', flat=True)
     return set(paid) | set(free)
@@ -46,7 +43,7 @@ class MemoirTemplateViewSet(viewsets.ReadOnlyModelViewSet):
     GET  /modeles/<slug>/cover/         page de garde d'exemple (HTML, filigrane si non acheté)
     POST /modeles/<slug>/purchase/      lance le paiement B-Pay {operator, phone, otp?} → achat
                                         (checkout_url : page Wave ; sinon validation sur le téléphone)
-    POST /modeles/<slug>/apply/         applique le modèle (abonnés) à un mémoire {project_id}
+    POST /modeles/<slug>/apply/         applique le modèle acheté à un mémoire {project_id}
     """
     serializer_class = MemoirTemplateSerializer
     permission_classes = [IsAuthenticated]
@@ -124,7 +121,7 @@ class MemoirTemplateViewSet(viewsets.ReadOnlyModelViewSet):
     def apply(self, request, slug=None):
         template = self.get_object()
         if not template.is_owned_by(request.user):
-            return Response({'error': "Abonnez-vous pour utiliser les modèles de mémoire."}, status=status.HTTP_402_PAYMENT_REQUIRED)
+            return Response({'error': "Achetez ce modèle pour l'utiliser."}, status=status.HTTP_402_PAYMENT_REQUIRED)
         project = get_owned_project(request.user, request.data.get('project_id'))
         if project.status in ('REVIEW', 'VALIDATED'):
             raise ValidationError({'error': 'Ce mémoire est en relecture ou validé : il ne peut plus être restructuré.'})
@@ -211,10 +208,9 @@ def bpay_webhook(request, secret):
     except ValueError:
         payload = request.POST.dict()
     ids = _identifiers(payload)
-    from abonnements.models import Subscription
-    from bibliotheque.models import LibraryPurchase  # achats de modèles, de la bibliothèque et abonnements
+    from bibliotheque.models import LibraryPurchase  # achats de modèles et de la bibliothèque
     found = []
-    for model in (TemplatePurchase, LibraryPurchase, Subscription):
+    for model in (TemplatePurchase, LibraryPurchase):
         purchases = model.objects.filter(provider=bpay.PROVIDER).exclude(status=model.PAID)
         found += list((purchases.filter(checkout_session_id__in=ids) | purchases.filter(transaction_reference__in=ids))[:5])
     checked = set()

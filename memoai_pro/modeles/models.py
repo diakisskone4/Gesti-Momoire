@@ -63,10 +63,7 @@ class MemoirTemplate(models.Model):
         return self.price <= 0
 
     def is_owned_by(self, user):
-        """Abonnés : tous les modèles sont gratuits. Sinon : modèles gratuits et anciens achats."""
-        from abonnements.models import has_active_subscription
-        return (self.is_free or has_active_subscription(user)
-                or TemplatePurchase.valid().filter(template=self, user=user).exists())
+        return self.is_free or TemplatePurchase.valid().filter(template=self, user=user).exists()
 
 
 OPERATOR_CHOICES = [('orange', 'Orange Money'), ('moov', 'Moov Money'), ('wave', 'Wave')]

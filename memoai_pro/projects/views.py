@@ -84,8 +84,6 @@ class ProjectViewSet(viewsets.ModelViewSet):
         return qs.order_by('-updated_at')
 
     def perform_create(self, serializer):
-        from abonnements.access import require_subscription
-        require_subscription(self.request.user)
         serializer.save(user=self.request.user)
 
     def _require_owner(self, project):
@@ -337,7 +335,7 @@ class ChapterViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], throttle_scope='ai')
     def generate_content(self, request, pk=None):
-        """Rédige par IA l'introduction et les sections vides d'un chapitre (abonnement requis)."""
+        """Rédige par IA l'introduction et les sections vides d'un chapitre (modèle acheté requis)."""
         chapter = self.get_object()
         self._require_owner(chapter)
         from ai.generation import write_chapter_content
