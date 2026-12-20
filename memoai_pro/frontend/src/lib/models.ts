@@ -319,16 +319,55 @@ export interface AdminProject {
 export type AnnouncementAction = 'validation' | 'effacement' | 'annuler_effacement';
 
 /** Administration : prix d'un modèle de mémoire et promotion. */
-export interface AdminTemplatePrice {
+
+/** Formule d'abonnement (prix et promotion fixés par l'administrateur). */
+export interface SubscriptionPlan {
   slug: string;
   name: string;
-  level_label: string;
+  tagline: string;
+  duration_days: number;
   price: string;
   promo_price: string | null;
   promo_until: string | null;
   current_price: string;
   on_promo: boolean;
+  monthly_price: string;
   currency: string;
+  features: string[];
+  is_featured: boolean;
   is_active: boolean;
-  sales: number;
+}
+
+/** Administration : formule avec le nombre d'abonnés en cours. */
+export interface AdminSubscriptionPlan extends SubscriptionPlan {
+  subscribers: number;
+}
+
+/** Paiement d'une formule ; une fois payé, l'abonnement court de starts_at à expires_at. */
+export interface Subscription {
+  id: number;
+  plan_slug: string;
+  plan_name: string;
+  duration_days: number;
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED';
+  amount: string;
+  currency: string;
+  amount_charged: string | null;
+  checkout_url: string;
+  transaction_reference: string;
+  provider: string;
+  operator: OperatorCode | '';
+  payer_phone: string;
+  failure_reason: string;
+  starts_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+  paid_at: string | null;
+}
+
+export interface MySubscription {
+  /** Faux pour l'encadrement et l'administration : seuls les étudiants s'abonnent. */
+  required: boolean;
+  active: boolean;
+  subscription: Subscription | null;
 }

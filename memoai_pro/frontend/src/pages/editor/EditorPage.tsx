@@ -327,7 +327,7 @@ export default function EditorPage() {
         } catch (err) {
           const status = err instanceof ApiError ? err.status : 0;
           failed.push(`${part.title} : ${describeError(err, 'Rédaction impossible.')}`);
-          // Serveur injoignable, modèle non acheté, IA saturée ou indisponible : inutile de continuer.
+          // Serveur injoignable, abonnement expiré, IA saturée ou indisponible : inutile de continuer.
           fatal = [0, 402, 429, 503].includes(status);
           break;
         }

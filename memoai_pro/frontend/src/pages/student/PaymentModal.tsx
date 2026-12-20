@@ -4,9 +4,9 @@ import { describeError } from '../../api/client';
 import { modelesApi } from '../../api/services';
 import Modal from '../../components/Modal';
 import { formatPrice } from '../../lib/format';
-import type { LibraryPurchase, OperatorCode, PaymentOptions, TemplatePurchase } from '../../lib/models';
+import type { LibraryPurchase, OperatorCode, PaymentOptions, Subscription, TemplatePurchase } from '../../lib/models';
 
-type Purchase = TemplatePurchase | LibraryPurchase;
+type Purchase = TemplatePurchase | LibraryPurchase | Subscription;
 
 interface Props {
   /** Article à acheter (nouveau paiement) ou achat en cours à suivre. */
@@ -18,10 +18,10 @@ interface Props {
   /** Bibliothèque : lancement et vérification du paiement (par défaut : modèles de mémoire). */
   start?: (data: { operator: OperatorCode; phone: string }) => Promise<Purchase>;
   verify?: (id: number) => Promise<Purchase>;
-  kind?: 'modèle' | 'document';
+  kind?: 'modèle' | 'document' | 'abonnement';
 }
 
-const nameOf = (p: Purchase) => ('template_name' in p ? p.template_name : p.item_title);
+const nameOf = (p: Purchase) => ('template_name' in p ? p.template_name : 'plan_name' in p ? `Abonnement ${p.plan_name}` : p.item_title);
 
 const POLL_MS = 5000;
 const POLL_MAX = 48; // environ 4 minutes de suivi automatique
@@ -88,8 +88,10 @@ export default function PaymentModal({ target, options, onClose, onUpdate, start
   if (purchase?.status === 'PAID') {
     return (
       <Modal title="Paiement confirmé" onClose={onClose} footer={<button className="btn-primary" onClick={onClose}>Continuer</button>}>
-        <div className="alert success">« {name} » est à vous. {kind === 'document'
-          ? 'Cliquez sur « Télécharger » pour l’enregistrer.' : 'Cliquez sur « Utiliser ce modèle ».'}</div>
+        <div className="alert success">{kind === 'abonnement'
+          ? <>Votre {name.charAt(0).toLowerCase() + name.slice(1)} est actif. Les modèles de mémoire et la génération par l'IA sont débloqués.</>
+          : <>« {name} » est à vous. {kind === 'document'
+            ? 'Cliquez sur « Télécharger » pour l’enregistrer.' : 'Cliquez sur « Utiliser ce modèle ».'}</>}</div>
       </Modal>
     );
   }
@@ -113,7 +115,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate, start
           {waiting
             ? <>Une demande de paiement de <strong>{amount}</strong> a été envoyée au <strong>{purchase.payer_phone}</strong>.
                 Validez-la avec votre code secret. Cette fenêtre se met à jour toute seule.</>
-            : <>Paiement pas encore confirmé. S'il a abouti, il apparaîtra dans « Mes achats » d'ici quelques minutes.</>}
+            : <>Paiement pas encore confirmé. S'il a abouti, il apparaîtra dans {kind === 'abonnement' ? '« Mes paiements »' : '« Mes achats »'} d'ici quelques minutes.</>}
         </div>
         <p className="muted small">Pas de demande reçue ? Vérifiez le numéro, ou composez le code de votre opérateur pour voir les paiements en attente.</p>
       </Modal>
@@ -129,7 +131,7 @@ export default function PaymentModal({ target, options, onClose, onUpdate, start
       </button>
     </>}>
       <form id="pay-form" onSubmit={submit}>
-        <p className="muted" style={{ marginTop: 0 }}>{kind === 'document' ? 'Document' : 'Modèle'} « {name} »</p>
+        <p className="muted" style={{ marginTop: 0 }}>{kind === 'abonnement' ? name : <>{kind === 'document' ? 'Document' : 'Modèle'} « {name} »</>}</p>
         <div className="mm-operators" role="radiogroup" aria-label="Opérateur">
           {options.operators.map(o => (
             <button key={o.code} type="button" role="radio" aria-checked={operator === o.code}

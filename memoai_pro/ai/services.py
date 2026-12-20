@@ -433,7 +433,7 @@ class AIService:
     @staticmethod
     def generate_plan(theme, context='', guide=''):
         """Plan complet du mémoire (§3.5). Renvoie une chaîne JSON conforme à PLAN_SCHEMA.
-        `guide` : structure du modèle acheté, qui ne donne que l'organisation : tous les titres viennent du thème."""
+        `guide` : structure du modèle choisi, qui ne donne que l'organisation : tous les titres viennent du thème."""
         prompt = (
             "Générez le plan détaillé d'un mémoire universitaire construit ENTIÈREMENT à partir du thème "
             "suivant :\n"

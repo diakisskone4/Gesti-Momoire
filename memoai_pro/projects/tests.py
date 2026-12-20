@@ -230,7 +230,8 @@ class TocNotWrittenByAITests(APITestCase):
         self.client.force_authenticate(user)
         project = Project.objects.create(user=user, title='T', theme='T', desired_pages=40)
         template = MemoirTemplate.objects.get(slug='licence-classique')
-        MemoirTemplate.objects.filter(pk=template.pk).update(price=0)  # modèle gratuit (accessible sans achat)
+        from abonnements.tests import subscribe
+        subscribe(user)  # génération réservée aux abonnés
         project.template = template
         project.save()
         sommaire = Chapter.objects.create(project=project, title='Sommaire', type='preliminary', order=1)

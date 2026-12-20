@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import PullToRefresh from './PullToRefresh';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Bell, BookOpen, FilePlus2, LayoutDashboard, LayoutTemplate, Library, LogOut, Menu, Moon, Scale, ShieldCheck, Sparkles, Sun,
+  BadgeCheck, Bell, BookOpen, FilePlus2, LayoutDashboard, LayoutTemplate, Library, LogOut, Menu, Moon, Scale, ShieldCheck, Sparkles, Sun,
   Trash2, UserRound, Users, X, type LucideIcon,
 } from 'lucide-react';
 
@@ -27,6 +27,7 @@ const NAV: Record<string, NavItem[]> = {
     { path: '/modeles', icon: LayoutTemplate, label: 'Modèles de mémoire', short: 'Modèles' },
     { path: '/bibliotheque', icon: Library, label: 'Bibliothèque', short: 'Biblio.' },
     { path: '/assistant', icon: Sparkles, label: 'Assistant IA', short: 'Assistant' },
+    { path: '/abonnement', icon: BadgeCheck, label: 'Mon abonnement', short: 'Abonnement' },
     { path: '/corbeille', icon: Trash2, label: 'Corbeille', short: 'Corbeille' },
   ],
   SUPERVISOR: [{ path: '/supervision', icon: Users, label: 'Mémoires encadrés', short: 'Encadrés' }],

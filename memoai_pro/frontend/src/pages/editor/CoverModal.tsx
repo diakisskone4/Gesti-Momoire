@@ -37,7 +37,7 @@ export default function CoverModal({ project, onClose, onEditSettings }: {
         <Link className="btn-primary" to="/modeles" style={{ textDecoration: 'none' }}>Voir les modèles</Link>
       </>}>
         <p style={{ marginTop: 0, lineHeight: 1.6 }}>
-          Ce mémoire n'utilise pas encore de modèle. Achetez un modèle pour obtenir une page de garde aux normes
+          Ce mémoire n'utilise pas encore de modèle. Choisissez un modèle (inclus dans votre abonnement) pour obtenir une page de garde aux normes
           universitaires (6 styles), automatiquement remplie avec vos informations et intégrée à vos exports.
         </p>
       </Modal>

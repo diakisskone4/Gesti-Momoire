@@ -8,7 +8,7 @@ import { formatDate, formatNumber } from '../../lib/format';
 import type { AdminStats, AdminUser } from '../../lib/models';
 import { LEVEL_LABELS, PROJECT_STATUS_LABELS, ROLES, type RoleCode } from '../../lib/roles';
 import AdminLibrary from './AdminLibrary';
-import AdminPrices from './AdminPrices';
+import AdminSubscriptionPlans from './AdminSubscriptionPlans';
 import AdminProjects from './AdminProjects';
 import '../../styles/workspace.css';
 
@@ -139,7 +139,7 @@ export default function AdminPage() {
 
           <AdminProjects onChanged={loadStats} />
 
-          <AdminPrices />
+          <AdminSubscriptionPlans />
 
           <AdminLibrary />
 
