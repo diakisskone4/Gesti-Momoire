@@ -3,7 +3,7 @@ import PullToRefresh from './PullToRefresh';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Bell, BookOpen, FilePlus2, LayoutDashboard, LayoutTemplate, Library, LogOut, Menu, Moon, Scale, ShieldCheck, Sparkles, Sun,
-  Trash2, UserRound, Users, X, type LucideIcon,
+  Tag, Trash2, UserRound, Users, X, type LucideIcon,
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
@@ -32,7 +32,13 @@ const NAV: Record<string, NavItem[]> = {
   SUPERVISOR: [{ path: '/supervision', icon: Users, label: 'Mémoires encadrés', short: 'Encadrés' }],
   CO_SUPERVISOR: [{ path: '/supervision', icon: Users, label: 'Mémoires co-encadrés', short: 'Co-encadrés' }],
   JURY: [{ path: '/jury', icon: Scale, label: 'Mémoires à évaluer', short: 'À évaluer' }],
-  ADMIN: [{ path: '/admin', icon: ShieldCheck, label: 'Administration', short: 'Admin' }],
+  ADMIN: [
+    { path: '/admin', icon: ShieldCheck, label: 'Tableau de bord', short: 'Accueil' },
+    { path: '/admin/memoires', icon: BookOpen, label: 'Mémoires des utilisateurs', short: 'Mémoires' },
+    { path: '/admin/prix', icon: Tag, label: 'Prix des modèles', short: 'Prix' },
+    { path: '/admin/bibliotheque', icon: Library, label: 'Bibliothèque', short: 'Biblio.' },
+    { path: '/admin/utilisateurs', icon: Users, label: 'Gestion des utilisateurs', short: 'Utilisateurs' },
+  ],
 };
 
 const HEADLINES: Record<string, string> = {

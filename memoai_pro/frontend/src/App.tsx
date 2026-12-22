@@ -74,7 +74,11 @@ export default function App() {
           <RequireAuth roles={['SUPERVISOR', 'CO_SUPERVISOR']}><SupervisionPage key="supervised" scope="supervised" /></RequireAuth>
         } />
         <Route path="/jury" element={<RequireAuth roles={['JURY']}><SupervisionPage key="jury" scope="jury" /></RequireAuth>} />
-        <Route path="/admin" element={<RequireAuth roles={['ADMIN']}><AdminPage /></RequireAuth>} />
+        <Route path="/admin" element={<RequireAuth roles={['ADMIN']}><AdminPage key="dashboard" /></RequireAuth>} />
+        {(['memoires', 'prix', 'bibliotheque', 'utilisateurs'] as const).map(section => (
+          <Route key={section} path={`/admin/${section}`}
+                 element={<RequireAuth roles={['ADMIN']}><AdminPage key={section} section={section} /></RequireAuth>} />
+        ))}
 
         {/* Commun */}
         <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />

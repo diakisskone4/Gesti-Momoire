@@ -13,10 +13,21 @@ import AdminProjects from './AdminProjects';
 import '../../styles/workspace.css';
 
 const STATUS_KEYS = ['DRAFT', 'IN_PROGRESS', 'REVIEW', 'VALIDATED', 'ARCHIVED'];
+
+/** Rubriques de l'administration, chacune dans le menu latéral (voir Layout). */
+export type AdminSection = 'dashboard' | 'memoires' | 'prix' | 'bibliotheque' | 'utilisateurs';
+
+const HEADINGS: Record<AdminSection, { title: string; text: string }> = {
+  dashboard: { title: 'Tableau de bord de la plateforme', text: "Utilisateurs, mémoires, paiements et usage de l'IA." },
+  memoires: { title: 'Mémoires des utilisateurs', text: 'Consultez les mémoires et envoyez des annonces à leurs auteurs.' },
+  prix: { title: 'Prix des modèles', text: 'Prix de vente des modèles de mémoire et promotions.' },
+  bibliotheque: { title: 'Bibliothèque', text: 'Documents vendus aux étudiants.' },
+  utilisateurs: { title: 'Gestion des utilisateurs', text: 'Rôles, suspension et suppression des comptes.' },
+};
 const pct = (value: number | undefined, total: number) => (total ? Math.round(((value ?? 0) / total) * 100) : 0);
 
-/** Espace administrateur : tableau de bord et gestion des utilisateurs (§3.17). */
-export default function AdminPage() {
+/** Espace administrateur (§3.17) : une rubrique par entrée du menu latéral. */
+export default function AdminPage({ section = 'dashboard' }: { section?: AdminSection }) {
   const { user: me } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -44,8 +55,11 @@ export default function AdminPage() {
       .finally(() => setLoadingUsers(false));
   }, [roleFilter, debounced]);
 
-  useEffect(loadStats, [loadStats]);
-  useEffect(loadUsers, [loadUsers]);
+  const showUsers = section === 'utilisateurs';
+  useEffect(() => { if (section === 'dashboard') loadStats(); }, [section, loadStats]);
+  useEffect(() => { if (showUsers) loadUsers(); }, [showUsers, loadUsers]);
+  const refresh = () => (showUsers ? loadUsers() : loadStats());
+  const heading = HEADINGS[section];
 
   const update = async (u: AdminUser, data: Partial<AdminUser>, success: string) => {
     setError('');
@@ -86,19 +100,19 @@ export default function AdminPage() {
   };
 
   return (
-    <Layout onRefresh={() => { loadStats(); loadUsers(); }}>
+    <Layout onRefresh={section === 'dashboard' || showUsers ? refresh : undefined}>
       <div className="scope-ws">
         <div className="ws">
           <div className="ws-head">
             <div>
               <span className="eyebrow">Administration</span>
-              <h2>Tableau de bord de la plateforme</h2>
-              <p>Utilisateurs, mémoires, paiements et usage de l'IA.</p>
+              <h2>{heading.title}</h2>
+              <p>{heading.text}</p>
             </div>
-            <button className="btn hide-mobile" onClick={() => { loadStats(); loadUsers(); }}>Actualiser</button>
+            {(section === 'dashboard' || showUsers) && <button className="btn hide-mobile" onClick={refresh}>Actualiser</button>}
           </div>
 
-          {stats && (
+          {section === 'dashboard' && stats && (
             <>
               <div className="stats">
                 <div className="stat accent"><strong>{stats.users_total}</strong><span>Utilisateurs ({stats.users_active} actifs)</span></div>
@@ -137,14 +151,13 @@ export default function AdminPage() {
             </>
           )}
 
-          <AdminProjects onChanged={loadStats} />
+          {section === 'memoires' && <AdminProjects onChanged={loadStats} />}
 
-          <AdminPrices />
+          {section === 'prix' && <AdminPrices />}
 
-          <AdminLibrary />
+          {section === 'bibliotheque' && <AdminLibrary />}
 
-          <div className="ws-head"><div><h2 style={{ fontSize: 20 }}>Gestion des utilisateurs</h2></div></div>
-
+          {showUsers && <>
           <div className="toolbar">
             <div className="tabs" role="tablist">
               <button className={`tab${!roleFilter ? ' active' : ''}`} role="tab" aria-selected={!roleFilter} onClick={() => setRoleFilter('')}>Tous</button>
@@ -196,6 +209,7 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
+          </>}
         </div>
       </div>
     </Layout>
