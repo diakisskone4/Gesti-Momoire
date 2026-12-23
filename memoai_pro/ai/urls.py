@@ -2,7 +2,7 @@
 from django.urls import path
 from .views import (
     AIChatView, AIGeneratePlanView, AIVerificationView,
-    AIReformulationView, AISummaryView, AITranslationView,
+    AIReformulationView, AIHumanizeView, AISummaryView, AITranslationView,
     AIGenerateDiagramView, AIGenerateChartView,
     AITaskStatusView
 )
@@ -12,6 +12,7 @@ urlpatterns = [
     path('generate-plan/', AIGeneratePlanView.as_view(), name='ai_generate_plan'),
     path('verify/', AIVerificationView.as_view(), name='ai_verify'),
     path('reformulate/', AIReformulationView.as_view(), name='ai_reformulate'),
+    path('humanize/', AIHumanizeView.as_view(), name='ai_humanize'),
     path('summarize/', AISummaryView.as_view(), name='ai_summarize'),
     path('translate/', AITranslationView.as_view(), name='ai_translate'),
     path('diagram/', AIGenerateDiagramView.as_view(), name='ai_diagram'),

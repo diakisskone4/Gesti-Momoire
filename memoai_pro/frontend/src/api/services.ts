@@ -128,6 +128,7 @@ export const aiApi = {
     request<{ response: string }>('/ai/chat/', { method: 'POST', body: { message, project_id: projectId ?? null } }),
   reformulate: (text: string, style = 'academic') =>
     request<{ result: string }>('/ai/reformulate/', { method: 'POST', body: { text, style } }),
+  humanize: (text: string) => request<{ result: string }>('/ai/humanize/', { method: 'POST', body: { text } }),
   summarize: (text: string) => request<{ summary: string }>('/ai/summarize/', { method: 'POST', body: { text } }),
   translate: (text: string, target_lang = 'en') =>
     request<{ translation: string }>('/ai/translate/', { method: 'POST', body: { text, target_lang } }),

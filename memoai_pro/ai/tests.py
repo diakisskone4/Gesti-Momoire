@@ -498,3 +498,27 @@ class CleanAITextTests(APITestCase):
             res = self.client.post('/ai/chat/', {'message': 'Que sais-tu faire ?'})
         self.assertNotIn('**', res.data['response'])
         self.assertNotIn('##', res.data['response'])
+
+
+class AIHumanizeTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('humain@test.com', 'Motdepasse-Solide-2026', first_name='A', last_name='B')
+        self.client.force_authenticate(self.user)
+
+    def test_humanize_returns_rewritten_text_and_keeps_constraints_in_prompt(self):
+        with mock.patch.object(services, '_ask', return_value='**Texte** réécrit [source à compléter]') as ask:
+            res = self.client.post('/ai/humanize/', {'text': 'Il convient de noter que le mobile money joue un rôle crucial.'})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['result'], 'Texte réécrit [source à compléter]')
+        prompt = ask.call_args[0][0]
+        self.assertIn("n'ajoutez aucun fait", prompt)
+        self.assertIn('Il convient de noter', prompt)  # formule bannie listée dans les consignes
+
+    def test_humanize_requires_text_and_limits_length(self):
+        self.assertEqual(self.client.post('/ai/humanize/', {'text': '  '}).status_code, 400)
+        self.assertEqual(self.client.post('/ai/humanize/', {'text': 'a' * 20001}).status_code, 400)
+
+    def test_chapter_prompt_asks_for_a_human_style(self):
+        with mock.patch.object(services, '_ask', return_value='### SECTION 1 — A\nTexte') as ask:
+            services.AIService.write_chapter('ctx', 'Chapitre', '', [('A', '')], 300, include_intro=False)
+        self.assertIn('Bannissez les formules toutes faites', ask.call_args[0][0])

@@ -94,6 +94,24 @@ class AIReformulationView(APIView):
             return error
         return Response({'result': result})
 
+class AIHumanizeView(APIView):
+    """Réécriture d'un passage dans un style naturel d'auteur humain."""
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'ai'
+    MAX_CHARS = 20000
+
+    def post(self, request):
+        text = (request.data.get('text') or '').strip()
+        if not text:
+            return Response({'error': 'Text required'}, status=400)
+        if len(text) > self.MAX_CHARS:
+            return Response({'error': "Passage trop long : humanisez-le section par section "
+                                      f"({self.MAX_CHARS} caractères au plus)."}, status=400)
+        result, error = call_ai(AIService.humanize, text)
+        if error:
+            return error
+        return Response({'result': result})
+
 class AISummaryView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_scope = 'ai'

@@ -426,6 +426,19 @@ REFORMULATION_STYLES = {
     'formal': 'un style formel et concis',
 }
 
+# Style d'un auteur humain : utilisé pour la rédaction des chapitres et pour « Humaniser ».
+HUMAN_STYLE_RULES = (
+    "Écrivez comme un étudiant qui maîtrise son sujet, pas comme une machine : alternez phrases courtes "
+    "et phrases plus longues, variez les débuts de phrase et les connecteurs, préférez des formulations "
+    "concrètes et précises, rattachez les idées au terrain étudié (pays, ville, secteur, acteurs) et "
+    "assumez une position argumentée (« nous montrerons que », « il nous semble que »). Bannissez les "
+    "formules toutes faites : « Il convient de noter », « Il est important de souligner », « Dans un monde "
+    "en constante évolution », « joue un rôle crucial », « En somme », « En conclusion, il apparaît "
+    "clairement », « Force est de constater », « Par ailleurs » en début de chaque paragraphe. Pas de "
+    "triplets d'adjectifs, pas de répétition de la même structure d'un paragraphe à l'autre, pas de "
+    "phrase de transition vide."
+)
+
 LANGUAGES = {'fr': 'français', 'en': 'anglais', 'es': 'espagnol', 'ar': 'arabe', 'pt': 'portugais', 'de': 'allemand'}
 
 
@@ -496,7 +509,8 @@ class AIService:
             prompt += f"(environ {words_per_section} mots)\n"
         prompt += (
             "\nRègles : style académique, paragraphes développés et argumentés, pas de listes à puces "
-            "sauf si nécessaire, pas de titre markdown supplémentaire. N'inventez jamais de références "
+            f"sauf si nécessaire, pas de titre markdown supplémentaire. {HUMAN_STYLE_RULES} "
+            "N'inventez jamais de références "
             "bibliographiques ni de chiffres précis : quand une source ou une donnée est nécessaire, écrivez "
             "[source à compléter] ou [donnée à vérifier]."
         )
@@ -603,6 +617,22 @@ class AIService:
             f"Reformulez le texte suivant dans {style_label}, en conservant son sens et sa langue. "
             f"Renvoyez uniquement le texte reformulé.\n\n<texte>{text}</texte>",
             effort='low',
+        ))
+
+    @staticmethod
+    def humanize(text):
+        """Réécrit un passage dans un style naturel d'auteur humain, sans changer le fond :
+        mêmes idées, mêmes données, mêmes mentions [source à compléter]."""
+        return clean_ai_text(_ask(
+            "Réécrivez le passage ci-dessous d'un mémoire universitaire pour qu'il se lise comme un texte "
+            "écrit par son auteur, avec une voix personnelle et naturelle, tout en restant académique. "
+            f"{HUMAN_STYLE_RULES}\n\n"
+            "Contraintes : conservez exactement le sens, les idées, les chiffres, les noms propres et les "
+            "citations ; n'ajoutez aucun fait, aucune donnée ni aucune référence ; gardez telles quelles les "
+            "mentions entre crochets ([source à compléter], [donnée à vérifier], [Figure 1]…) ; gardez la "
+            "langue du texte et une longueur proche de l'original. Renvoyez uniquement le texte réécrit.\n\n"
+            f"<texte>{text}</texte>",
+            openrouter_max_tokens=4000,
         ))
 
     @staticmethod

@@ -8,11 +8,12 @@ import Layout from '../../components/Layout';
 import type { Project } from '../../lib/models';
 import '../../styles/workspace.css';
 
-type Tool = 'chat' | 'reformulate' | 'summarize' | 'translate';
+type Tool = 'chat' | 'reformulate' | 'humanize' | 'summarize' | 'translate';
 
 const TOOLS: { key: Tool; label: string }[] = [
   { key: 'chat', label: 'Discussion' },
   { key: 'reformulate', label: 'Reformuler' },
+  { key: 'humanize', label: 'Humaniser' },
   { key: 'summarize', label: 'Résumer' },
   { key: 'translate', label: 'Traduire' },
 ];
@@ -49,6 +50,7 @@ export default function AssistantPage() {
     try {
       const output = tool === 'chat' ? (await aiApi.chat(text, projectId || null)).response
         : tool === 'reformulate' ? (await aiApi.reformulate(text, style)).result
+        : tool === 'humanize' ? (await aiApi.humanize(text)).result
           : tool === 'summarize' ? (await aiApi.summarize(text)).summary
             : (await aiApi.translate(text, lang)).translation;
       setResult(output);
@@ -71,7 +73,7 @@ export default function AssistantPage() {
             <div>
               <span className="eyebrow">Intelligence artificielle</span>
               <h2>Assistant IA</h2>
-              <p>Posez une question, reformulez, résumez ou traduisez un passage de votre mémoire.</p>
+              <p>Posez une question, reformulez, humanisez, résumez ou traduisez un passage de votre mémoire.</p>
             </div>
           </div>
 

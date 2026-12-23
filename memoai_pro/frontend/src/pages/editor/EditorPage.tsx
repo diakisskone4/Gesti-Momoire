@@ -17,9 +17,10 @@ import FigureTools from './FigureTools';
 import ReferencesModal from './ReferencesModal';
 import SettingsModal from './SettingsModal';
 import VerifyModal from './VerifyModal';
+import HumanizeModal from './HumanizeModal';
 import '../../styles/editor.css';
 
-type ModalName = 'export' | 'references' | 'collaboration' | 'comments' | 'settings' | 'verify' | 'cover' | null;
+type ModalName = 'export' | 'references' | 'collaboration' | 'comments' | 'settings' | 'verify' | 'humanize' | 'cover' | null;
 
 const CHAPTER_STATUS: Record<string, string> = { draft: 'Brouillon', review: 'En révision', validated: 'Validé' };
 
@@ -544,6 +545,10 @@ export default function EditorPage() {
                       <button type="button" className="secondary" disabled={!draft.content.trim()} onClick={() => setModal('verify')}>
                         Vérifier avec l'IA
                       </button>
+                      <button type="button" className="secondary" disabled={!draft.content.trim()} onClick={() => setModal('humanize')}
+                              title="Réécrire cette partie dans un style plus naturel">
+                        Humaniser
+                      </button>
                       <button type="button" className="secondary" onClick={removeChapter}>Supprimer</button>
                       <button type="button" className="primary" disabled={saving || !dirty} onClick={save}>
                         {saving ? 'Sauvegarde…' : 'Sauvegarder'}
@@ -571,6 +576,10 @@ export default function EditorPage() {
       )}
       {modal === 'verify' && selected && (
         <VerifyModal text={draft.content} title={draft.title} onClose={() => setModal(null)} />
+      )}
+      {modal === 'humanize' && selected && (
+        <HumanizeModal text={draft.content} title={draft.title} onClose={() => setModal(null)}
+                       onApply={content => setDraft(d => ({ ...d, content }))} />
       )}
     </Layout>
   );
